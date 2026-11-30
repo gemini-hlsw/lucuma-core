@@ -37,11 +37,12 @@ trait SimbadClient[F[_]]:
   ): F[List[CatalogTargetResult]]
 
 object SimbadClient:
-  val SimbadStrasbourg: Uri = uri"http://simbad.u-strasbg.fr/simbad/sim-id"
-  val SimbadHarvard: Uri    = uri"https://simbad.cfa.harvard.edu/simbad/sim-id"
+  val SimbadStrasbourg: Uri  = uri"http://simbad.u-strasbg.fr/simbad/sim-id"
+  val SimbadHarvard: Uri     = uri"https://simbad.cfa.harvard.edu/simbad/sim-id"
+  val SimbadSouthAfrica: Uri = uri"https://simbad.idia.ac.za/simbad/sim-id"
 
   val DefaultEndpoints: NonEmptyChain[Uri] =
-    NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard)
+    NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard, SimbadSouthAfrica)
 
   def build[F[_]: Concurrent](
     httpClient: Client[F],
