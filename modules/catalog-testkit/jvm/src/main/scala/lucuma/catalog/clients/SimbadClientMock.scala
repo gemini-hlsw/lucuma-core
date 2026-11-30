@@ -26,7 +26,7 @@ object SimbadClientMock:
   /**
    * Create a mock SimbadClient that returns VOTable XML responses.
    */
-  def mockSimbadClient[F[_]: Concurrent](
+  def mockSimbadClient[F[_]: Temporal](
     voTableXml: Stream[F, String],
     sedMatcher: SEDMatcher
   ): SimbadClient[F] =
@@ -38,13 +38,13 @@ object SimbadClientMock:
   /**
    * Mock SimbadClient that reads XML.
    */
-  def fromXML[F[_]: Concurrent](xml: Node, sedMatcher: SEDMatcher): SimbadClient[F] =
+  def fromXML[F[_]: Temporal](xml: Node, sedMatcher: SEDMatcher): SimbadClient[F] =
     mockSimbadClient(Stream.emit(Utility.trim(xml).toString), sedMatcher)
 
   /**
    * Mock SimbadClient that reads a String.
    */
-  def fromString[F[_]: Concurrent](content: String, sedMatcher: SEDMatcher): SimbadClient[F] =
+  def fromString[F[_]: Temporal](content: String, sedMatcher: SEDMatcher): SimbadClient[F] =
     mockSimbadClient(Stream.emit(content), sedMatcher)
 
   /**

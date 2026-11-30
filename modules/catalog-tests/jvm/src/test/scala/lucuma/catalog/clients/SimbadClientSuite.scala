@@ -29,7 +29,10 @@ class SimbadClientSuite extends CatsEffectSuite with SEDMatcherFixture:
   val Vega: NonEmptyString = NonEmptyString.unsafeFrom("Vega")
 
   val vegaXml: IO[String] =
-    readClassLoaderResource[IO]("simbad-vega.xml", 8192).through(fs2.text.utf8.decode).compile.string
+    readClassLoaderResource[IO]("simbad-vega.xml", 8192)
+      .through(fs2.text.utf8.decode)
+      .compile
+      .string
 
   def reply(status: Status, body: String): IO[Response[IO]] =
     Response[IO](status).withEntity(body).pure[IO]
@@ -54,3 +57,26 @@ class SimbadClientSuite extends CatsEffectSuite with SEDMatcherFixture:
           ).search(Vega)
       .map: result =>
         assert(result.isRight, result)
+
+  test("a hanging mirror is abandoned after the timeout"):
+    TestControl
+      .executeEmbed:
+        simbad(
+          MirrorA -> IO.never,
+          MirrorB -> reply(Status.GatewayTimeout, "")
+        ).search(Vega).attempt.timed
+      .map: (elapsed, result) =>
+        assert(result.isLeft, result)
+        assertEquals(elapsed, SimbadClient.DefaultTimeout)
+
+  test("a hanging mirror does not delay a good one"):
+    TestControl
+      .executeEmbed:
+        vegaXml.flatMap: xml =>
+          simbad(
+            MirrorA -> IO.never,
+            MirrorB -> (IO.sleep(1.second) *> reply(Status.Ok, xml))
+          ).search(Vega).timed
+      .map: (elapsed, result) =>
+        assert(result.isRight, result)
+        assertEquals(elapsed, 1.second)

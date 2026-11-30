@@ -6,7 +6,8 @@ package lucuma.catalog.clients
 import cats.Applicative
 import cats.data.EitherNec
 import cats.data.NonEmptyChain
-import cats.effect.Concurrent
+import cats.effect.Temporal
+import cats.effect.syntax.all.*
 import cats.syntax.all.*
 import eu.timepit.refined.types.string.NonEmptyString
 import lucuma.catalog.CatalogTargetResult
@@ -20,6 +21,8 @@ import org.http4s.Request
 import org.http4s.Uri
 import org.http4s.client.Client
 import org.http4s.syntax.literals.*
+
+import scala.concurrent.duration.*
 
 trait SimbadClient[F[_]]:
   /**
@@ -44,11 +47,18 @@ object SimbadClient:
   val DefaultEndpoints: NonEmptyChain[Uri] =
     NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard, SimbadSouthAfrica)
 
-  def build[F[_]: Concurrent](
+  val DefaultTimeout: FiniteDuration = 20.seconds
+
+  /**
+   * @param timeout
+   *   limit for each endpoint, so a hanging one cannot hold up a lookup the others already lost.
+   */
+  def build[F[_]: Temporal](
     httpClient: Client[F],
     sedMatcher: SEDMatcher,
     modUri:     Uri => Uri = identity,
-    endpoints:  NonEmptyChain[Uri] = DefaultEndpoints
+    endpoints:  NonEmptyChain[Uri] = DefaultEndpoints,
+    timeout:    FiniteDuration = DefaultTimeout
   ): SimbadClient[F] = new SimbadClient[F]:
 
     def search(name: NonEmptyString): F[EitherNec[CatalogProblem, CatalogTargetResult]] =
@@ -70,7 +80,7 @@ object SimbadClient:
       buildUri: Uri => Uri
     ): F[List[EitherNec[CatalogProblem, CatalogTargetResult]]] =
       endpoints
-        .map(endpoint => querySimbad(buildUri(endpoint)))
+        .map(endpoint => querySimbad(buildUri(endpoint)).timeout(timeout))
         .raceAllToSuccess
 
     private def querySimbad(
