@@ -35,6 +35,9 @@ trait TelluricTargetsClient[F[_]]:
 object TelluricTargetsClient:
   val DefaultSimbadTimeout: FiniteDuration = 5.seconds
 
+  // Each lookup already queries every simbad endpoint
+  val SimbadParallelism: Int = 4
+
   def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
     uri:           Uri,
     client:        Client[F],
@@ -71,7 +74,7 @@ object TelluricTargetsClient:
                 for {
                   telluricStars <- search(input)
                   results       <-
-                    telluricStars.parTraverse: star =>
+                    telluricStars.parTraverseN(SimbadParallelism): star =>
                       simbadClient
                         .search(star.simbadName)
                         .timeout(simbadTimeout)
