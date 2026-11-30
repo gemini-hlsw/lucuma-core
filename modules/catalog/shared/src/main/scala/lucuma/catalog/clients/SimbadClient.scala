@@ -96,7 +96,7 @@ object SimbadClient:
         .map(endpoint => tracedQuery(buildUri(endpoint)))
         .raceAllToSuccess
         .flatMap: (host, results) =>
-          info"Selected simbad endpoint: $host".as(results)
+          debug"Selected simbad endpoint: $host".as(results)
 
     private def tracedQuery(
       queryUri: Uri
