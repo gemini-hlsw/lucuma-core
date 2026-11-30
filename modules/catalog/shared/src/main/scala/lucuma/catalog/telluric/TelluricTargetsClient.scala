@@ -4,7 +4,8 @@
 package lucuma.catalog.telluric
 
 import cats.Applicative
-import cats.effect.Concurrent
+import cats.effect.Temporal
+import cats.effect.implicits.*
 import cats.syntax.all.*
 import clue.http4s.Http4sHttpBackend
 import clue.http4s.Http4sHttpClient
@@ -19,6 +20,8 @@ import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.log4cats.syntax.*
 import org.typelevel.otel4s.trace.Tracer
 
+import scala.concurrent.duration.*
+
 /**
  * Client for the telluric targets service
  */
@@ -30,10 +33,18 @@ trait TelluricTargetsClient[F[_]]:
   ): F[List[(TelluricStar, Option[CatalogTargetResult])]]
 
 object TelluricTargetsClient:
-  def build[F[_]: {Concurrent, Tracer as T, LoggerFactory as LF}](
-    uri:          Uri,
-    client:       Client[F],
-    simbadClient: SimbadClient[F]
+  val DefaultSimbadTimeout: FiniteDuration = 5.seconds
+
+  /**
+   * @param simbadTimeout
+   *   limit for each simbad lookup. Simbad only enriches the star, so a slow or failing lookup
+   *   falls back to the star returned by the telluric service.
+   */
+  def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
+    uri:           Uri,
+    client:        Client[F],
+    simbadClient:  SimbadClient[F],
+    simbadTimeout: FiniteDuration = DefaultSimbadTimeout
   ): F[TelluricTargetsClient[F]] =
     given Logger[F] = LF.getLoggerFromName("tellurics-catalog-client")
 
@@ -64,13 +75,17 @@ object TelluricTargetsClient:
               .surround:
                 for {
                   telluricStars <- search(input)
-                  results       <- telluricStars.traverse: star =>
-                                     simbadClient
-                                       .search(star.simbadName)
-                                       .map(_.toOption)
-                                       // If simbad lookup fails return the base star
-                                       .recover(_ => None)
-                                       .map(result => (star, result))
+                  results       <-
+                    telluricStars.parTraverse: star =>
+                      simbadClient
+                        .search(star.simbadName)
+                        .timeout(simbadTimeout)
+                        .map(_.toOption)
+                        // If simbad lookup fails return the base star
+                        .handleErrorWith: e =>
+                          warn"Simbad lookup failed for ${star.simbadName.value}, using the telluric star: ${e.getMessage}"
+                            .as(none)
+                        .map(result => (star, result))
                 } yield results
 
   def noop[F[_]: Applicative]: TelluricTargetsClient[F] = new TelluricTargetsClient[F]:
