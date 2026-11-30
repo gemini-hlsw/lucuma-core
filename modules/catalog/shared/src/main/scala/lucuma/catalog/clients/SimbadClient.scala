@@ -48,7 +48,7 @@ trait SimbadClient[F[_]]:
   ): F[List[CatalogTargetResult]]
 
 object SimbadClient:
-  val SimbadStrasbourg: Uri  = uri"http://simbad.u-strasbg.fr/simbad/sim-id"
+  val SimbadStrasbourg: Uri  = uri"https://simbad.cds.unistra.fr/simbad/sim-id"
   val SimbadHarvard: Uri     = uri"https://simbad.cfa.harvard.edu/simbad/sim-id"
   val SimbadSouthAfrica: Uri = uri"https://simbad.idia.ac.za/simbad/sim-id"
 
