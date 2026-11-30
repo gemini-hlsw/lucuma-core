@@ -69,10 +69,30 @@ class SimbadClientSuite extends CatsEffectSuite with SEDMatcherFixture:
         simbad(
           MirrorA -> IO.never,
           MirrorB -> reply(Status.GatewayTimeout, "")
-        ).search(Vega).attempt.timed
+        ).search(Vega).timed
       .map: (elapsed, result) =>
         assert(result.isLeft, result)
         assertEquals(elapsed, SimbadClient.DefaultTimeout)
+
+  test("an exact search reports a failure of every mirror as a problem"):
+    TestControl
+      .executeEmbed:
+        simbad(
+          MirrorA -> reply(Status.NotFound, ""),
+          MirrorB -> IO.raiseError(new RuntimeException("connection refused"))
+        ).search(Vega)
+      .map: result =>
+        assert(result.isLeft, result)
+
+  test("a wildcard search fails when every mirror fails"):
+    TestControl
+      .executeEmbed:
+        simbad(
+          MirrorA -> reply(Status.NotFound, ""),
+          MirrorB -> reply(Status.GatewayTimeout, "")
+        ).search(Vega, wildcard = true, maxResults = None).attempt
+      .map: result =>
+        assert(result.isLeft, result)
 
   test("a hanging mirror does not delay a good one"):
     TestControl

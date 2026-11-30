@@ -72,11 +72,14 @@ object SimbadClient:
     }
 
     def search(name: NonEmptyString): F[EitherNec[CatalogProblem, CatalogTargetResult]] =
-      multiEndpointQuery(buildSearchUri(_, name, wildcard = false, maxResults = None)).map:
-        results =>
+      multiEndpointQuery(buildSearchUri(_, name, wildcard = false, maxResults = None))
+        .map: results =>
           results.headOption match
             case Some(result) => result
             case None         => CatalogProblem.GenericError(s"No results for $name").leftNec
+        // No endpoint answered: a problem for this name, not a failure of the caller
+        .handleError: e =>
+          CatalogProblem.GenericError(s"Simbad lookup failed for $name: ${e.getMessage}").leftNec
 
     def search(
       term:       NonEmptyString,
