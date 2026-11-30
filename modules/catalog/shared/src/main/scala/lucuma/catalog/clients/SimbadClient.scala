@@ -6,6 +6,7 @@ package lucuma.catalog.clients
 import cats.Applicative
 import cats.data.EitherNec
 import cats.data.NonEmptyChain
+import cats.effect.Resource
 import cats.effect.Temporal
 import cats.effect.syntax.all.*
 import cats.syntax.all.*
@@ -21,6 +22,13 @@ import org.http4s.Request
 import org.http4s.Uri
 import org.http4s.client.Client
 import org.http4s.syntax.literals.*
+import org.typelevel.log4cats.Logger
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.syntax.*
+import org.typelevel.otel4s.Attribute
+import org.typelevel.otel4s.trace.SpanFinalizer
+import org.typelevel.otel4s.trace.StatusCode
+import org.typelevel.otel4s.trace.Tracer
 
 import scala.concurrent.duration.*
 
@@ -53,13 +61,19 @@ object SimbadClient:
    * @param timeout
    *   limit for each endpoint, so a hanging one cannot hold up a lookup the others already lost.
    */
-  def build[F[_]: Temporal](
+  def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
     httpClient: Client[F],
     sedMatcher: SEDMatcher,
     modUri:     Uri => Uri = identity,
     endpoints:  NonEmptyChain[Uri] = DefaultEndpoints,
     timeout:    FiniteDuration = DefaultTimeout
   ): SimbadClient[F] = new SimbadClient[F]:
+    private given Logger[F] = LF.getLoggerFromName("simbad-client")
+
+    // Endpoints are raced and the losers cancelled, which is expected and not a failure.
+    private val racingSpanStrategy: SpanFinalizer.Strategy = { case Resource.ExitCase.Errored(e) =>
+      SpanFinalizer.recordException(e) |+| SpanFinalizer.setStatus(StatusCode.Error)
+    }
 
     def search(name: NonEmptyString): F[EitherNec[CatalogProblem, CatalogTargetResult]] =
       multiEndpointQuery(buildSearchUri(_, name, wildcard = false, maxResults = None)).map:
@@ -80,8 +94,24 @@ object SimbadClient:
       buildUri: Uri => Uri
     ): F[List[EitherNec[CatalogProblem, CatalogTargetResult]]] =
       endpoints
-        .map(endpoint => querySimbad(buildUri(endpoint)).timeout(timeout))
+        .map(endpoint => tracedQuery(buildUri(endpoint)))
         .raceAllToSuccess
+        .flatMap: (host, results) =>
+          info"Selected simbad endpoint: $host".as(results)
+
+    private def tracedQuery(
+      queryUri: Uri
+    ): F[(String, List[EitherNec[CatalogProblem, CatalogTargetResult]])] =
+      val host = queryUri.host.foldMap(_.renderString)
+      T.spanBuilder("query simbad")
+        .withFinalizationStrategy(racingSpanStrategy)
+        .addAttribute(Attribute("endpoint", host))
+        .build
+        .surround:
+          debug"Querying simbad: ${queryUri.renderString}" *>
+            querySimbad(queryUri).timeout(timeout).tupleLeft(host)
+        .onError:
+          case e => warn"Simbad endpoint $host failed: ${e.getMessage}"
 
     private def querySimbad(
       queryUri: Uri

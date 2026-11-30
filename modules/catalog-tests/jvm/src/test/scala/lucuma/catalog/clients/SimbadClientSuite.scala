@@ -16,10 +16,15 @@ import org.http4s.Status
 import org.http4s.Uri
 import org.http4s.client.Client
 import org.http4s.syntax.literals.*
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.noop.NoOpFactory
+import org.typelevel.otel4s.trace.Tracer.Implicits.noop
 
 import scala.concurrent.duration.*
 
 class SimbadClientSuite extends CatsEffectSuite with SEDMatcherFixture:
+
+  given LoggerFactory[IO] = NoOpFactory[IO]
 
   override def munitFixtures = List(sedFixture)
 

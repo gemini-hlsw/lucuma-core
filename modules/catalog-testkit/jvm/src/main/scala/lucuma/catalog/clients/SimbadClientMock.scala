@@ -17,11 +17,16 @@ import lucuma.catalog.votable.CatalogProblem
 import lucuma.core.model.Target
 import org.http4s.*
 import org.http4s.client.Client
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.noop.NoOpFactory
+import org.typelevel.otel4s.trace.Tracer.Implicits.noop
 
 import scala.xml.Node
 import scala.xml.Utility
 
 object SimbadClientMock:
+
+  private given [F[_]: Applicative] => LoggerFactory[F] = NoOpFactory[F]
 
   /**
    * Create a mock SimbadClient that returns VOTable XML responses.
