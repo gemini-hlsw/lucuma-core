@@ -33,6 +33,7 @@ trait TelluricTargetsClient[F[_]]:
   ): F[List[(TelluricStar, Option[CatalogTargetResult])]]
 
 object TelluricTargetsClient:
+  // Below SimbadClient.DefaultTimeout on purpose: simbad only enriches the star
   val DefaultSimbadTimeout: FiniteDuration = 5.seconds
 
   // Each lookup already queries every simbad endpoint
