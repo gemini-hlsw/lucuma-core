@@ -35,11 +35,6 @@ trait TelluricTargetsClient[F[_]]:
 object TelluricTargetsClient:
   val DefaultSimbadTimeout: FiniteDuration = 5.seconds
 
-  /**
-   * @param simbadTimeout
-   *   limit for each simbad lookup. Simbad only enriches the star, so a slow or failing lookup
-   *   falls back to the star returned by the telluric service.
-   */
   def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
     uri:           Uri,
     client:        Client[F],

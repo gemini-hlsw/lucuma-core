@@ -55,12 +55,8 @@ object SimbadClient:
   val DefaultEndpoints: NonEmptyChain[Uri] =
     NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard, SimbadSouthAfrica)
 
-  val DefaultTimeout: FiniteDuration = 20.seconds
+  val DefaultTimeout: FiniteDuration = 10.seconds
 
-  /**
-   * @param timeout
-   *   limit for each endpoint, so a hanging one cannot hold up a lookup the others already lost.
-   */
   def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
     httpClient: Client[F],
     sedMatcher: SEDMatcher,
