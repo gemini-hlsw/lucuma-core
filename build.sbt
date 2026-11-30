@@ -351,6 +351,7 @@ lazy val catalogTests = crossProject(JVMPlatform, JSPlatform)
     name := "lucuma-catalog-tests",
     libraryDependencies ++= Seq(
       "org.typelevel"          %%% "cats-effect"         % catsEffectVersion      % Test,
+      "org.typelevel"          %%% "cats-effect-testkit" % catsEffectVersion      % Test,
       "org.scalameta"          %%% "munit"               % munitVersion           % Test,
       "org.typelevel"          %%% "discipline-munit"    % munitDisciplineVersion % Test,
       "org.typelevel"          %%% "munit-cats-effect"   % munitCatsEffectVersion % Test,

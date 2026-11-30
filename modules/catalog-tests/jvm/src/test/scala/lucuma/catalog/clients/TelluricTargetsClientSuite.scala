@@ -5,6 +5,7 @@ package lucuma.catalog.clients
 
 import cats.data.EitherNec
 import cats.effect.*
+import cats.effect.testkit.TestControl
 import eu.timepit.refined.types.string.NonEmptyString
 import io.circe.Json
 import lucuma.catalog.CatalogTargetResult
@@ -57,7 +58,11 @@ class TelluricTargetsClientSuite extends CatsEffectSuite:
     Client[IO](_ => Resource.pure(Response[IO](Status.Ok).withEntity(twoStars)))
 
   val input: TelluricSearchInput =
-    TelluricSearchInput(Coordinates.Zero, TimeSpan.FromHours.getOption(1).get, BigDecimal(8), TelluricType.Hot)
+    TelluricSearchInput(Coordinates.Zero,
+                        TimeSpan.FromHours.getOption(1).get,
+                        BigDecimal(8),
+                        TelluricType.Hot
+    )
 
   def simbad(lookup: IO[EitherNec[CatalogProblem, CatalogTargetResult]]): SimbadClient[IO] =
     new SimbadClient[IO]:
@@ -72,21 +77,27 @@ class TelluricTargetsClientSuite extends CatsEffectSuite:
         IO.pure(Nil)
 
   def searchWith(simbadClient: SimbadClient[IO], simbadTimeout: FiniteDuration) =
-    TelluricTargetsClient
-      .build[IO](uri"https://telluric-targets.gpp.gemini.edu/", telluricHttp, simbadClient, simbadTimeout)
-      .flatMap(_.searchTarget(input))
+    TestControl.executeEmbed:
+      TelluricTargetsClient
+        .build[IO](
+          uri"https://telluric-targets.gpp.gemini.edu/",
+          telluricHttp,
+          simbadClient,
+          simbadTimeout
+        )
+        .flatMap(_.searchTarget(input))
+        .timed
 
   test("a hanging simbad lookup falls back to the telluric star"):
-    searchWith(simbad(IO.never), 100.millis)
-      .timeout(5.seconds)
-      .map: results =>
+    searchWith(simbad(IO.never), 5.seconds)
+      .map: (elapsed, results) =>
         assertEquals(results.map(_._1.simbadName.value), List("HD  80317", "HD  92079"))
         assert(results.forall(_._2.isEmpty))
+        assertEquals(elapsed, 5.seconds)
 
   test("simbad lookups run in parallel"):
     val slow = IO.sleep(1.second) *> IO.raiseError(new RuntimeException("down"))
     searchWith(simbad(slow), 10.seconds)
-      .timed
       .map: (elapsed, results) =>
         assertEquals(results.length, 2)
-        assert(elapsed < 1900.millis, s"took $elapsed")
+        assertEquals(elapsed, 1.second)
