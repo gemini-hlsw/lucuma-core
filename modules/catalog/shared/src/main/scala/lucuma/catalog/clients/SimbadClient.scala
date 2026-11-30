@@ -79,10 +79,17 @@ object SimbadClient:
       val request: Request[F] = Request[F](Method.GET, modUri(queryUri))
       httpClient
         .stream(request)
-        .flatMap:
-          _.body
-            .through(fs2.text.utf8.decode)
-            .through(CatalogSearch.siderealTargets[F](CatalogAdapter.Simbad(sedMatcher)))
+        .flatMap: response =>
+          // An error page must fail so it cannot win the race against a healthy endpoint
+          if response.status.isSuccess then
+            response.body
+              .through(fs2.text.utf8.decode)
+              .through(CatalogSearch.siderealTargets[F](CatalogAdapter.Simbad(sedMatcher)))
+          else
+            fs2.Stream.raiseError[F]:
+              new RuntimeException(
+                s"Simbad ${queryUri.host.foldMap(_.renderString)} replied ${response.status}"
+              )
         .compile
         .toList
 

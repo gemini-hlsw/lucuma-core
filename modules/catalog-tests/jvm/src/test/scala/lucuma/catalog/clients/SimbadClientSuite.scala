@@ -1,0 +1,56 @@
+// Copyright (c) 2016-2026 Association of Universities for Research in Astronomy, Inc. (AURA)
+// For license information see LICENSE or https://opensource.org/licenses/BSD-3-Clause
+
+package lucuma.catalog.clients
+
+import cats.data.NonEmptyChain
+import cats.effect.*
+import cats.effect.testkit.TestControl
+import cats.syntax.all.*
+import eu.timepit.refined.types.string.NonEmptyString
+import fs2.io.readClassLoaderResource
+import lucuma.catalog.SEDMatcherFixture
+import munit.CatsEffectSuite
+import org.http4s.Response
+import org.http4s.Status
+import org.http4s.Uri
+import org.http4s.client.Client
+import org.http4s.syntax.literals.*
+
+import scala.concurrent.duration.*
+
+class SimbadClientSuite extends CatsEffectSuite with SEDMatcherFixture:
+
+  override def munitFixtures = List(sedFixture)
+
+  val MirrorA: Uri = uri"http://a.test/simbad/sim-id"
+  val MirrorB: Uri = uri"http://b.test/simbad/sim-id"
+
+  val Vega: NonEmptyString = NonEmptyString.unsafeFrom("Vega")
+
+  val vegaXml: IO[String] =
+    readClassLoaderResource[IO]("simbad-vega.xml", 8192).through(fs2.text.utf8.decode).compile.string
+
+  def reply(status: Status, body: String): IO[Response[IO]] =
+    Response[IO](status).withEntity(body).pure[IO]
+
+  // One reply per mirror, keyed by host
+  def simbad(replies: (Uri, IO[Response[IO]])*): SimbadClient[IO] =
+    val byHost     = replies.map((uri, r) => uri.host -> r).toMap
+    val httpClient = Client[IO](req => Resource.eval(byHost(req.uri.host)))
+    SimbadClient.build[IO](
+      httpClient,
+      sedMatcher,
+      endpoints = NonEmptyChain.fromSeq(replies.map(_._1)).get
+    )
+
+  test("an error status does not win the race against a slower good mirror"):
+    TestControl
+      .executeEmbed:
+        vegaXml.flatMap: xml =>
+          simbad(
+            MirrorA -> reply(Status.NotFound, "<VOTABLE></VOTABLE>"),
+            MirrorB -> (IO.sleep(1.second) *> reply(Status.Ok, xml))
+          ).search(Vega)
+      .map: result =>
+        assert(result.isRight, result)
