@@ -3,7 +3,7 @@ import org.scalajs.linker.interface.OutputPatterns
 import org.typelevel.sbt.gha.PermissionValue
 import org.typelevel.sbt.gha.Permissions
 
-ThisBuild / tlBaseVersion                         := "0.291"
+ThisBuild / tlBaseVersion                         := "0.292"
 ThisBuild / tlCiReleaseBranches                   := Seq("master")
 ThisBuild / githubWorkflowEnv += "MUNIT_FLAKY_OK" -> "true"
 
@@ -351,6 +351,7 @@ lazy val catalogTests = crossProject(JVMPlatform, JSPlatform)
     name := "lucuma-catalog-tests",
     libraryDependencies ++= Seq(
       "org.typelevel"          %%% "cats-effect"         % catsEffectVersion      % Test,
+      "org.typelevel"          %%% "cats-effect-testkit" % catsEffectVersion      % Test,
       "org.scalameta"          %%% "munit"               % munitVersion           % Test,
       "org.typelevel"          %%% "discipline-munit"    % munitDisciplineVersion % Test,
       "org.typelevel"          %%% "munit-cats-effect"   % munitCatsEffectVersion % Test,

@@ -23,8 +23,13 @@ import lucuma.core.model.Target
 import lucuma.core.util.RetryFlakyTests
 import munit.CatsEffectSuite
 import org.http4s.jdkhttpclient.JdkHttpClient
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.noop.NoOpFactory
+import org.typelevel.otel4s.trace.Tracer.Implicits.noop
 
 class TargetImportSuite extends CatsEffectSuite with RetryFlakyTests:
+
+  given LoggerFactory[IO] = NoOpFactory[IO]
 
   test("parallax-rv-v") {
     val xmlFile = "/targets_pv.csv"

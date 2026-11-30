@@ -6,7 +6,9 @@ package lucuma.catalog.clients
 import cats.Applicative
 import cats.data.EitherNec
 import cats.data.NonEmptyChain
-import cats.effect.Concurrent
+import cats.effect.Resource
+import cats.effect.Temporal
+import cats.effect.syntax.all.*
 import cats.syntax.all.*
 import eu.timepit.refined.types.string.NonEmptyString
 import lucuma.catalog.CatalogTargetResult
@@ -20,6 +22,15 @@ import org.http4s.Request
 import org.http4s.Uri
 import org.http4s.client.Client
 import org.http4s.syntax.literals.*
+import org.typelevel.log4cats.Logger
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.syntax.*
+import org.typelevel.otel4s.Attribute
+import org.typelevel.otel4s.trace.SpanFinalizer
+import org.typelevel.otel4s.trace.StatusCode
+import org.typelevel.otel4s.trace.Tracer
+
+import scala.concurrent.duration.*
 
 trait SimbadClient[F[_]]:
   /**
@@ -37,25 +48,38 @@ trait SimbadClient[F[_]]:
   ): F[List[CatalogTargetResult]]
 
 object SimbadClient:
-  val SimbadStrasbourg: Uri = uri"http://simbad.u-strasbg.fr/simbad/sim-id"
-  val SimbadHarvard: Uri    = uri"https://simbad.cfa.harvard.edu/simbad/sim-id"
+  val SimbadStrasbourg: Uri  = uri"https://simbad.cds.unistra.fr/simbad/sim-id"
+  val SimbadHarvard: Uri     = uri"https://simbad.cfa.harvard.edu/simbad/sim-id"
+  val SimbadSouthAfrica: Uri = uri"https://simbad.idia.ac.za/simbad/sim-id"
 
   val DefaultEndpoints: NonEmptyChain[Uri] =
-    NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard)
+    NonEmptyChain.of(SimbadStrasbourg, SimbadHarvard, SimbadSouthAfrica)
 
-  def build[F[_]: Concurrent](
+  val DefaultTimeout: FiniteDuration = 10.seconds
+
+  def build[F[_]: {Temporal, Tracer as T, LoggerFactory as LF}](
     httpClient: Client[F],
     sedMatcher: SEDMatcher,
     modUri:     Uri => Uri = identity,
-    endpoints:  NonEmptyChain[Uri] = DefaultEndpoints
+    endpoints:  NonEmptyChain[Uri] = DefaultEndpoints,
+    timeout:    FiniteDuration = DefaultTimeout
   ): SimbadClient[F] = new SimbadClient[F]:
+    private given Logger[F] = LF.getLoggerFromName("simbad-client")
+
+    // Endpoints are raced and the losers cancelled, which is expected and not a failure.
+    private val racingSpanStrategy: SpanFinalizer.Strategy = { case Resource.ExitCase.Errored(e) =>
+      SpanFinalizer.recordException(e) |+| SpanFinalizer.setStatus(StatusCode.Error)
+    }
 
     def search(name: NonEmptyString): F[EitherNec[CatalogProblem, CatalogTargetResult]] =
-      multiEndpointQuery(buildSearchUri(_, name, wildcard = false, maxResults = None)).map:
-        results =>
+      multiEndpointQuery(buildSearchUri(_, name, wildcard = false, maxResults = None))
+        .map: results =>
           results.headOption match
             case Some(result) => result
             case None         => CatalogProblem.GenericError(s"No results for $name").leftNec
+        // No endpoint answered: a problem for this name, not a failure of the caller
+        .handleError: e =>
+          CatalogProblem.GenericError(s"Simbad lookup failed for $name: ${e.getMessage}").leftNec
 
     def search(
       term:       NonEmptyString,
@@ -69,8 +93,24 @@ object SimbadClient:
       buildUri: Uri => Uri
     ): F[List[EitherNec[CatalogProblem, CatalogTargetResult]]] =
       endpoints
-        .map(endpoint => querySimbad(buildUri(endpoint)))
+        .map(endpoint => tracedQuery(buildUri(endpoint)))
         .raceAllToSuccess
+        .flatMap: (host, results) =>
+          debug"Selected simbad endpoint: $host".as(results)
+
+    private def tracedQuery(
+      queryUri: Uri
+    ): F[(String, List[EitherNec[CatalogProblem, CatalogTargetResult]])] =
+      val host = queryUri.host.foldMap(_.renderString)
+      T.spanBuilder("query simbad")
+        .withFinalizationStrategy(racingSpanStrategy)
+        .addAttribute(Attribute("endpoint", host))
+        .build
+        .surround:
+          debug"Querying simbad: ${queryUri.renderString}" *>
+            querySimbad(queryUri).timeout(timeout).tupleLeft(host)
+        .onError:
+          case e => warn"Simbad endpoint $host failed: ${e.getMessage}"
 
     private def querySimbad(
       queryUri: Uri
@@ -78,10 +118,17 @@ object SimbadClient:
       val request: Request[F] = Request[F](Method.GET, modUri(queryUri))
       httpClient
         .stream(request)
-        .flatMap:
-          _.body
-            .through(fs2.text.utf8.decode)
-            .through(CatalogSearch.siderealTargets[F](CatalogAdapter.Simbad(sedMatcher)))
+        .flatMap: response =>
+          // An error page must fail so it cannot win the race against a healthy endpoint
+          if response.status.isSuccess then
+            response.body
+              .through(fs2.text.utf8.decode)
+              .through(CatalogSearch.siderealTargets[F](CatalogAdapter.Simbad(sedMatcher)))
+          else
+            fs2.Stream.raiseError[F]:
+              new RuntimeException(
+                s"Simbad ${queryUri.host.foldMap(_.renderString)} replied ${response.status}"
+              )
         .compile
         .toList
 
