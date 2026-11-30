@@ -20,6 +20,7 @@ import lucuma.core.enums.GnirsFpuIfu
 import lucuma.core.enums.GnirsGrating
 import lucuma.core.enums.GnirsPrism
 import lucuma.core.enums.SchedulingMode
+import lucuma.core.enums.ScorpioFilter
 import lucuma.core.enums.ScorpioFpu
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.VisitorObservingModeType
@@ -181,6 +182,13 @@ trait ArbConfiguration:
   given Cogen[ObservingMode.GnirsIfu] =
     Cogen[(GnirsGrating, GnirsFpuIfu)].contramap(m => (m.grating, m.fpu))
 
+  given Arbitrary[ObservingMode.ScorpioImaging] =
+    Arbitrary:
+      arbitrary[List[ScorpioFilter]].map(ObservingMode.ScorpioImaging.apply)
+
+  given Cogen[ObservingMode.ScorpioImaging] =
+    Cogen[List[ScorpioFilter]].contramap(_.filters)
+
   given Arbitrary[ObservingMode.ScorpioLongSlit] =
     Arbitrary:
       arbitrary[ScorpioFpu].map(ObservingMode.ScorpioLongSlit.apply)
@@ -217,6 +225,7 @@ trait ArbConfiguration:
         arbitrary[ObservingMode.GnirsLongSlit],
         arbitrary[ObservingMode.GnirsIfu],
         arbitrary[ObservingMode.GnirsImaging],
+        arbitrary[ObservingMode.ScorpioImaging],
         arbitrary[ObservingMode.ScorpioLongSlit],
         arbitrary[ObservingMode.Visitor]
       )
@@ -243,6 +252,7 @@ trait ArbConfiguration:
         case m: ObservingMode.GnirsLongSlit        => perturb(s, m)
         case m: ObservingMode.GnirsIfu             => perturb(s, m)
         case m: ObservingMode.GnirsImaging         => perturb(s, m)
+        case m: ObservingMode.ScorpioImaging       => perturb(s, m)
         case m: ObservingMode.ScorpioLongSlit      => perturb(s, m)
         case m: ObservingMode.Visitor              => perturb(s, m)
 

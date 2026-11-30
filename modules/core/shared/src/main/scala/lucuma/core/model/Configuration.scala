@@ -25,6 +25,7 @@ import lucuma.core.enums.GnirsGrating
 import lucuma.core.enums.GnirsPrism
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.SchedulingMode
+import lucuma.core.enums.ScorpioFilter
 import lucuma.core.enums.ScorpioFpu
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.VisitorObservingModeType
@@ -106,6 +107,7 @@ object Configuration:
     def gnirsIfu:           Option[GnirsIfu            ] = Some(this).collect { case m: GnirsIfu             => m }
     def gnirsImaging:       Option[GnirsImaging        ] = Some(this).collect { case m: GnirsImaging         => m }
     def igrins2LongSlit:    Option[Igrins2LongSlit.type] = Some(this).collect { case m: Igrins2LongSlit.type => m }
+    def scorpioImaging:     Option[ScorpioImaging      ] = Some(this).collect { case m: ScorpioImaging       => m }
     def scorpioLongSlit:    Option[ScorpioLongSlit     ] = Some(this).collect { case m: ScorpioLongSlit      => m }
     def visitor:            Option[Visitor]              = Some(this).collect { case m: Visitor              => m }
 
@@ -130,6 +132,7 @@ object Configuration:
         case (GmosSouthImaging(f1),      GmosSouthImaging(f2))      => f2.forall(f1.contains)
         case (Flamingos2Imaging(f1),     Flamingos2Imaging(f2))     => f2.forall(f1.contains)
         case (GnirsImaging(c1, f1),      GnirsImaging(c2, f2))      => c1 === c2 && f2.forall(f1.contains)
+        case (ScorpioImaging(f1),        ScorpioImaging(f2))        => f2.forall(f1.contains)
 
         case (Igrins2LongSlit,           Igrins2LongSlit)           => true
         case (GnirsLongSlit(g1, c1, p1), GnirsLongSlit(g2, c2, p2)) => g1 === g2 && c1 === c2 && p1 === p2
@@ -153,6 +156,7 @@ object Configuration:
       val GmosMos            = gmos.scienceArea.imaging.eval.radius.bisect // We allow moving up to half of the imaging field
       val GnirsImagingRound  = gnirs.scienceArea.roundImagingFov.eval.radius // the smallest GNIRS imaging field, and camera-independent
       val Igrins2LongSlit    = igrins2.scienceArea.scienceSlitFOV.eval.radius
+      val ScorpioImaging     = scorpio.scienceArea.imagingFov.eval.radius
       val ScorpioLongSlit    = scorpio.scienceArea.longSlitFov(Angle.fromMicroarcseconds(2L)).eval.radius // width doesn't matter but should be > 1 µas
 
       private val GnirsImagingKeyhole: Map[GnirsCamera, Angle] =
@@ -195,5 +199,6 @@ object Configuration:
     case class GnirsIfu(grating: GnirsGrating, fpu: GnirsFpuIfu) extends ObservingMode(ObservingModeType.GnirsIfu, Radii.gnirsIfu(fpu))
     case class GnirsImaging(camera: GnirsCamera, filters: List[GnirsFilter]) extends ObservingMode(ObservingModeType.GnirsImaging, Radii.gnirsImaging(camera, filters))
     case object Igrins2LongSlit extends ObservingMode(ObservingModeType.Igrins2LongSlit, Radii.Igrins2LongSlit)
+    case class ScorpioImaging(filters: List[ScorpioFilter]) extends ObservingMode(ObservingModeType.ScorpioImaging, Radii.ScorpioImaging)
     case class ScorpioLongSlit(fpu: ScorpioFpu) extends ObservingMode(ObservingModeType.ScorpioLongSlit, Radii.ScorpioLongSlit)
     case class Visitor(mode: VisitorObservingModeType, override val radius: Angle) extends ObservingMode(mode, radius)

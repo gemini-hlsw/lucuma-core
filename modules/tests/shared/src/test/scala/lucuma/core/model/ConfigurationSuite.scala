@@ -174,6 +174,13 @@ final class ConfigurationSuite extends ScalaCheckSuite:
       assertEquals(ca.subsumes(cb), a.disperser === b.disperser)
       assertEquals(cb.subsumes(ca), a.disperser === b.disperser)
 
+  test("SCORPIO Imaging covers a subset of its filters, not an addition"):
+    forAll: (cfg: Configuration, a: ScorpioImaging, b: ScorpioImaging) =>
+      val ca = cfg.copy(observingMode = a)
+      val cb = cfg.copy(observingMode = b)
+      assertEquals(ca.subsumes(cb), b.filters.forall(a.filters.contains))
+      assertEquals(cb.subsumes(ca), a.filters.forall(b.filters.contains))
+
   test("SCORPIO long slit is constrained by slit"):
     forAll: (cfg: Configuration, a: ScorpioLongSlit, b: ScorpioLongSlit) =>
       val ca = cfg.copy(observingMode = a)
