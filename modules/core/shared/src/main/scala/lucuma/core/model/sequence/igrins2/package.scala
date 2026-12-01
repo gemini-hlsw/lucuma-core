@@ -29,12 +29,14 @@ val DefaultExposureTime: TimeSpan = 30.secTimeSpan
 val WriteOutTime: TimeSpan = 8.secTimeSpan
 
 val MinExposureTime: TimeSpan = 3080.msTimeSpan
-val MaxExposureTime: TimeSpan = 600.secTimeSpan
+
+val MaxRecommendedExposureTime: TimeSpan = 600.secTimeSpan
 
 val WavelengthCoverageLowerBound: Wavelength = Wavelength.fromIntNanometers(1490).get
 val WavelengthCoverageUpperBound: Wavelength = Wavelength.fromIntNanometers(2460).get
 
 val SvcMinExposureTime: TimeSpan = 1630.msTimeSpan
+val SvcMaxExposureTime: TimeSpan = 600.secTimeSpan
 val SvcDefaultExposure: TimeSpan = SvcMinExposureTime
 
 // Updated from OCS values

@@ -286,9 +286,10 @@ class ExposureRulesSuite extends FunSuite:
     )
     assertEquals(describe(gmosSouth(1201, imaging = false)), List("Exposure times above 1200 s are not recommended for GMOS South due to cosmic ray contamination."))
 
-  test("IGRINS-2 maximum, for the spectrograph and the slit viewing camera"):
+  test("IGRINS-2 maximum, a warning for the spectrograph and an error for the slit viewing camera"):
     assertEquals(describe(Igrins2DynamicConfig(secs(600))), Nil)
-    assertEquals(describe(Igrins2DynamicConfig(secs(601))), List("Exposure times for IGRINS-2 must be at most 600 s."))
+    assertEquals(describe(Igrins2DynamicConfig(secs(601))), List("Exposure times above 600 s are not recommended for IGRINS-2."))
+    assertEquals(describe(Igrins2DynamicConfig(secs(601)), ObserveClass.NightCal), Nil)
     assertEquals(describe(Igrins2DynamicConfig(secs(601)), ObserveClass.Acquisition), List("Exposure times for the IGRINS-2 slit viewing camera must be at most 600 s."))
 
   test("violations are ordered errors first, then by message"):
