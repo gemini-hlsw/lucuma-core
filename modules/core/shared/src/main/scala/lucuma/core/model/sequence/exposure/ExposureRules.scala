@@ -26,8 +26,9 @@ import lucuma.core.model.sequence.ghost.MinExposureTime as GhostMinExposureTime
 import lucuma.core.model.sequence.gmos.BackgroundSaturation
 import lucuma.core.model.sequence.gmos.MaxWarningExposureTime as GmosMaxWarningExposureTime
 import lucuma.core.model.sequence.gmos.MinExposureTime as GmosMinExposureTime
-import lucuma.core.model.sequence.igrins2.MaxExposureTime as Igrins2MaxExposureTime
+import lucuma.core.model.sequence.igrins2.MaxRecommendedExposureTime as Igrins2MaxRecommendedExposureTime
 import lucuma.core.model.sequence.igrins2.MinExposureTime as Igrins2MinExposureTime
+import lucuma.core.model.sequence.igrins2.SvcMaxExposureTime as Igrins2SvcMaxExposureTime
 import lucuma.core.model.sequence.igrins2.SvcMinExposureTime as Igrins2SvcMinExposureTime
 import lucuma.core.model.sequence.scorpio.VisMinExposureTime as ScorpioVisMinExposureTime
 import lucuma.core.util.Enumerated
@@ -199,13 +200,14 @@ object ExposureRules:
   // The spectrograph, used for science and calibration exposures.
   private val igrins2Spectrograph: List[ExposureRule] =
     List(
-      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2MinExposureTime, Igrins2MaxExposureTime))
+      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Error,   ExposureTimeLimits.fromMin(Igrins2MinExposureTime)),
+      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Warning, ExposureTimeLimits.fromMax(Igrins2MaxRecommendedExposureTime))
     )
 
   // The slit viewing camera, used for acquisition exposures.
   private val igrins2Svc: List[ExposureRule] =
     List(
-      ExposureRule.Limits(nes("the IGRINS-2 slit viewing camera"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2SvcMinExposureTime, Igrins2MaxExposureTime))
+      ExposureRule.Limits(nes("the IGRINS-2 slit viewing camera"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2SvcMinExposureTime, Igrins2SvcMaxExposureTime))
     )
 
   /**
