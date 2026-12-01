@@ -16,8 +16,7 @@ import org.scalacheck.Gen
 import java.time.LocalDate
 import scala.util.control.Exception.allCatch
 
-
-trait ArbDataset {
+trait ArbDataset:
   import ArbEnumerated.given
 
   given Arbitrary[Dataset.Filename] =
@@ -28,15 +27,13 @@ trait ArbDataset {
         m <- Gen.oneOf(java.time.Month.values().toList)
         d <- Gen.choose[Int](1, 31).filter(d => allCatch.opt(LocalDate.of(y, m, d)).isDefined)
         i <- arbitrary[PosInt]
-      } yield Dataset.Filename.from(s, LocalDate.of(y, m, d), i).get
+        x <- arbitrary[Option[PosInt]]
+      } yield Dataset.Filename.from(s, LocalDate.of(y, m, d), i, x).get
     }
 
   given Cogen[Dataset.Filename] =
-    Cogen[(Site, LocalDate, PosInt)].contramap { a => (
-      a.site,
-      a.localDate,
-      a.index
-    )}
-}
+    Cogen[(Site, LocalDate, PosInt, Option[PosInt])].contramap { a =>
+      (a.site, a.localDate, a.index, a.suffix)
+  }
 
 object ArbDataset extends ArbDataset
