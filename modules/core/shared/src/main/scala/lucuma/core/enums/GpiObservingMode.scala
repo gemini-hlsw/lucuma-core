@@ -12,7 +12,7 @@ import lucuma.core.util.Enumerated
  * Enumerated type for GPI ObservingMode.
  * @group Enumerations
  */
-sealed abstract class GpiObservingMode(
+enum GpiObservingMode(
   val tag:                  String,
   val shortName:            String,
   val longName:             String,
@@ -23,15 +23,10 @@ sealed abstract class GpiObservingMode(
   val lyot:                 Option[GpiLyot],
   val brightLimitPrism:     Option[BigDecimal],
   val brightLimitWollaston: Option[BigDecimal],
-  val correspondingHMode:   Eval[GpiObservingMode],
-  val obsolete:             Boolean
-) extends Product
-    with Serializable
+  val correspondingHMode:   Eval[GpiObservingMode]
+) derives Enumerated:
 
-object GpiObservingMode {
-
-  /** @group Constructors */
-  case object CORON_Y_BAND
+  case CORON_Y_BAND
       extends GpiObservingMode(
         "CORON_Y_BAND",
         "Coronograph Y-band",
@@ -43,12 +38,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_03),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("CORON_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("CORON_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object CORON_J_BAND
+  case CORON_J_BAND
       extends GpiObservingMode(
         "CORON_J_BAND",
         "Coronograph J-band",
@@ -60,12 +53,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_04),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("CORON_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("CORON_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object CORON_H_BAND
+  case CORON_H_BAND
       extends GpiObservingMode(
         "CORON_H_BAND",
         "Coronograph H-band",
@@ -77,12 +68,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_04),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("CORON_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("CORON_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object CORON_K1_BAND
+  case CORON_K1_BAND
       extends GpiObservingMode(
         "CORON_K1_BAND",
         "Coronograph K1-band",
@@ -94,12 +83,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_06_03),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("CORON_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("CORON_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object CORON_K2_BAND
+  case CORON_K2_BAND
       extends GpiObservingMode(
         "CORON_K2_BAND",
         "Coronograph K2-band",
@@ -111,12 +98,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_07),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("CORON_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("CORON_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object H_STAR
+  case H_STAR
       extends GpiObservingMode(
         "H_STAR",
         "H_STAR",
@@ -128,12 +113,11 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_03),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("H_STAR")),
-        true
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("H_STAR"))
       )
+      with Enumerated.Obsolete
 
-  /** @group Constructors */
-  case object H_LIWA
+  case H_LIWA
       extends GpiObservingMode(
         "H_LIWA",
         "H_LIWA",
@@ -145,12 +129,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_04),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("H_LIWA")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("H_LIWA"))
       )
 
-  /** @group Constructors */
-  case object DIRECT_Y_BAND
+  case DIRECT_Y_BAND
       extends GpiObservingMode(
         "DIRECT_Y_BAND",
         "Y direct",
@@ -162,12 +144,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Some(BigDecimal(0.550)),
         Some(BigDecimal(0.750)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DIRECT_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DIRECT_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object DIRECT_J_BAND
+  case DIRECT_J_BAND
       extends GpiObservingMode(
         "DIRECT_J_BAND",
         "J direct",
@@ -179,12 +159,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Some(BigDecimal(0.550)),
         Some(BigDecimal(0.750)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DIRECT_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DIRECT_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object DIRECT_H_BAND
+  case DIRECT_H_BAND
       extends GpiObservingMode(
         "DIRECT_H_BAND",
         "H direct",
@@ -196,12 +174,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Some(BigDecimal(0.550)),
         Some(BigDecimal(0.750)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DIRECT_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DIRECT_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object DIRECT_K1_BAND
+  case DIRECT_K1_BAND
       extends GpiObservingMode(
         "DIRECT_K1_BAND",
         "K1 direct",
@@ -213,12 +189,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Some(BigDecimal(0.550)),
         Some(BigDecimal(0.750)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DIRECT_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DIRECT_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object DIRECT_K2_BAND
+  case DIRECT_K2_BAND
       extends GpiObservingMode(
         "DIRECT_K2_BAND",
         "K2 direct",
@@ -230,12 +204,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Some(BigDecimal(0.550)),
         Some(BigDecimal(0.750)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DIRECT_H_BAND")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DIRECT_H_BAND"))
       )
 
-  /** @group Constructors */
-  case object NRM_Y
+  case NRM_Y
       extends GpiObservingMode(
         "NRM_Y",
         "Non Redundant Mask Y",
@@ -247,12 +219,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NRM_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NRM_H"))
       )
 
-  /** @group Constructors */
-  case object NRM_J
+  case NRM_J
       extends GpiObservingMode(
         "NRM_J",
         "Non Redundant Mask J",
@@ -264,12 +234,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NRM_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NRM_H"))
       )
 
-  /** @group Constructors */
-  case object NRM_H
+  case NRM_H
       extends GpiObservingMode(
         "NRM_H",
         "Non Redundant Mask H",
@@ -281,12 +249,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NRM_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NRM_H"))
       )
 
-  /** @group Constructors */
-  case object NRM_K1
+  case NRM_K1
       extends GpiObservingMode(
         "NRM_K1",
         "Non Redundant Mask K1",
@@ -298,12 +264,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NRM_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NRM_H"))
       )
 
-  /** @group Constructors */
-  case object NRM_K2
+  case NRM_K2
       extends GpiObservingMode(
         "NRM_K2",
         "Non Redundant Mask K2",
@@ -315,12 +279,10 @@ object GpiObservingMode {
         Some(GpiLyot.OPEN),
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NRM_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NRM_H"))
       )
 
-  /** @group Constructors */
-  case object DARK
+  case DARK
       extends GpiObservingMode(
         "DARK",
         "Dark",
@@ -332,12 +294,10 @@ object GpiObservingMode {
         Some(GpiLyot.BLANK),
         Some(BigDecimal(0.050)),
         Some(BigDecimal(0.300)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("DARK")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("DARK"))
       )
 
-  /** @group Constructors */
-  case object UNBLOCKED_Y
+  case UNBLOCKED_Y
       extends GpiObservingMode(
         "UNBLOCKED_Y",
         "Y Unblocked",
@@ -349,12 +309,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_03),
         Some(BigDecimal(0.400)),
         Some(BigDecimal(0.650)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("UNBLOCKED_Y")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("UNBLOCKED_Y"))
       )
 
-  /** @group Constructors */
-  case object UNBLOCKED_J
+  case UNBLOCKED_J
       extends GpiObservingMode(
         "UNBLOCKED_J",
         "J Unblocked",
@@ -366,12 +324,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_04),
         Some(BigDecimal(0.400)),
         Some(BigDecimal(0.650)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("UNBLOCKED_J")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("UNBLOCKED_J"))
       )
 
-  /** @group Constructors */
-  case object UNBLOCKED_H
+  case UNBLOCKED_H
       extends GpiObservingMode(
         "UNBLOCKED_H",
         "H Unblocked",
@@ -383,12 +339,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_04),
         Some(BigDecimal(0.400)),
         Some(BigDecimal(0.650)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("UNBLOCKED_H")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("UNBLOCKED_H"))
       )
 
-  /** @group Constructors */
-  case object UNBLOCKED_K1
+  case UNBLOCKED_K1
       extends GpiObservingMode(
         "UNBLOCKED_K1",
         "K1 Unblocked",
@@ -400,12 +354,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_06_03),
         Some(BigDecimal(0.400)),
         Some(BigDecimal(0.650)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("UNBLOCKED_K1")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("UNBLOCKED_K1"))
       )
 
-  /** @group Constructors */
-  case object UNBLOCKED_K2
+  case UNBLOCKED_K2
       extends GpiObservingMode(
         "UNBLOCKED_K2",
         "K2 Unblocked",
@@ -417,12 +369,10 @@ object GpiObservingMode {
         Some(GpiLyot.LYOT_080m12_07),
         Some(BigDecimal(0.400)),
         Some(BigDecimal(0.650)),
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("UNBLOCKED_K2")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("UNBLOCKED_K2"))
       )
 
-  /** @group Constructors */
-  case object NONSTANDARD
+  case NONSTANDARD
       extends GpiObservingMode(
         "NONSTANDARD",
         "Nonstandard",
@@ -434,54 +384,5 @@ object GpiObservingMode {
         Option.empty[GpiLyot],
         Option.empty[BigDecimal],
         Option.empty[BigDecimal],
-        cats.Eval.later(GpiObservingMode.unsafeFromTag("NONSTANDARD")),
-        false
+        Eval.later(Enumerated[GpiObservingMode].unsafeFromTag("NONSTANDARD"))
       )
-
-  /** All members of GpiObservingMode, in canonical order. */
-  val all: List[GpiObservingMode] =
-    List(
-      CORON_Y_BAND,
-      CORON_J_BAND,
-      CORON_H_BAND,
-      CORON_K1_BAND,
-      CORON_K2_BAND,
-      H_STAR,
-      H_LIWA,
-      DIRECT_Y_BAND,
-      DIRECT_J_BAND,
-      DIRECT_H_BAND,
-      DIRECT_K1_BAND,
-      DIRECT_K2_BAND,
-      NRM_Y,
-      NRM_J,
-      NRM_H,
-      NRM_K1,
-      NRM_K2,
-      DARK,
-      UNBLOCKED_Y,
-      UNBLOCKED_J,
-      UNBLOCKED_H,
-      UNBLOCKED_K1,
-      UNBLOCKED_K2,
-      NONSTANDARD
-    )
-
-  /** Select the member of GpiObservingMode with the given tag, if any. */
-  def fromTag(s: String): Option[GpiObservingMode] =
-    GpiObservingModeEnumerated.fromTag(s)
-
-  /** Select the member of GpiObservingMode with the given tag, throwing if absent. */
-  def unsafeFromTag(s: String): GpiObservingMode =
-    fromTag(s).getOrElse(throw new NoSuchElementException(s"GpiObservingMode: Invalid tag: '$s'"))
-
-  /** @group Typeclass Instances */
-  implicit val GpiObservingModeEnumerated: Enumerated[GpiObservingMode] =
-    new Enumerated[GpiObservingMode] {
-      def all                                                 = GpiObservingMode.all
-      def tag(a: GpiObservingMode)                            = a.tag
-      override def unsafeFromTag(s: String): GpiObservingMode =
-        GpiObservingMode.unsafeFromTag(s)
-    }
-
-}

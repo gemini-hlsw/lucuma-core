@@ -10,51 +10,19 @@ import lucuma.core.util.Enumerated
  * Enumerated type for GPI Filter.
  * @group Enumerations
  */
-sealed abstract class GpiFilter(
+enum GpiFilter(
   val tag:       String,
   val shortName: String,
   val longName:  String,
-  val band:      Band,
-  val obsolete:  Boolean
-) extends Product
-    with Serializable
+  val band:      Band
+) derives Enumerated:
 
-object GpiFilter {
+  case Y extends GpiFilter("Y", "Y", "Y", Band.Y)
 
-  /** @group Constructors */
-  case object Y extends GpiFilter("Y", "Y", "Y", Band.Y, false)
+  case J extends GpiFilter("J", "J", "J", Band.J)
 
-  /** @group Constructors */
-  case object J extends GpiFilter("J", "J", "J", Band.J, false)
+  case H extends GpiFilter("H", "H", "H", Band.H)
 
-  /** @group Constructors */
-  case object H extends GpiFilter("H", "H", "H", Band.H, false)
+  case K1 extends GpiFilter("K1", "K1", "K1", Band.K)
 
-  /** @group Constructors */
-  case object K1 extends GpiFilter("K1", "K1", "K1", Band.K, false)
-
-  /** @group Constructors */
-  case object K2 extends GpiFilter("K2", "K2", "K2", Band.K, false)
-
-  /** All members of GpiFilter, in canonical order. */
-  val all: List[GpiFilter] =
-    List(Y, J, H, K1, K2)
-
-  /** Select the member of GpiFilter with the given tag, if any. */
-  def fromTag(s: String): Option[GpiFilter] =
-    GpiFilterEnumerated.fromTag(s)
-
-  /** Select the member of GpiFilter with the given tag, throwing if absent. */
-  def unsafeFromTag(s: String): GpiFilter =
-    fromTag(s).getOrElse(throw new NoSuchElementException(s"GpiFilter: Invalid tag: '$s'"))
-
-  /** @group Typeclass Instances */
-  implicit val GpiFilterEnumerated: Enumerated[GpiFilter] =
-    new Enumerated[GpiFilter] {
-      def all                                          = GpiFilter.all
-      def tag(a: GpiFilter)                            = a.tag
-      override def unsafeFromTag(s: String): GpiFilter =
-        GpiFilter.unsafeFromTag(s)
-    }
-
-}
+  case K2 extends GpiFilter("K2", "K2", "K2", Band.K)

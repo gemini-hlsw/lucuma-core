@@ -14,10 +14,9 @@ import lucuma.core.util.Enumerated
 enum UserTargetType(
   val tag: String,
   val shortName: String,
-  val longName: String,
-  val obsolete: Boolean
+  val longName: String
 ) derives Enumerated:
-  case BlindOffset extends UserTargetType("BlindOffset", "Blind Offset", "Blind Offset", false)
-  case OffAxis extends UserTargetType("OffAxis", "Off Axis", "Off Axis", false)
-  case TuningStar extends UserTargetType("TuningStar", "Tuning Star", "Tuning Star", false)
-  case Other extends UserTargetType("Other", "Other", "Other", false)
+  case BlindOffset extends UserTargetType("BlindOffset", "Blind Offset", "Blind Offset")
+  case OffAxis extends UserTargetType("OffAxis", "Off Axis", "Off Axis")
+  case TuningStar extends UserTargetType("TuningStar", "Tuning Star", "Tuning Star")
+  case Other extends UserTargetType("Other", "Other", "Other")

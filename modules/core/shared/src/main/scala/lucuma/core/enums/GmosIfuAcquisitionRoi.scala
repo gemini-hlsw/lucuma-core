@@ -37,6 +37,7 @@ enum GmosIfuAcquisitionRoi(
     GmosRoi.CentralStamp,
     GmosRoi.FullFrame
   )
+      with Enumerated.Obsolete("The IFU is off-axis, so the central stamp never contains it.")
 
   case FullFrame extends GmosIfuAcquisitionRoi(
     "FullFrame",
