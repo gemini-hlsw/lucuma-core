@@ -67,3 +67,6 @@ object ObservationValidation:
 
     def missingSmartGcal(msg: String, moreMsgs: String*): ObservationValidation =
       fromMsgs(MissingSmartGcal, msg, moreMsgs*)
+
+    val mosMaskMissing: ObservationValidation =
+      fromMsgs(MosMaskMissing, MosMaskMissing.description)
