@@ -91,12 +91,29 @@ class MosMaskReaderSuite extends CatsEffectSuite:
           assertEquals(h.pointing, coordinates(pointing))
     }
 
-  test("a Flamingos-2 MASK_PA of 180 is its own OT position angle"):
-    bytes("/GS2025BQ206-01_ODF.fits")
-      .through(MosMaskReader.header[IO])
-      .compile
-      .lastOrError
-      .map(h => assertEquals(h.positionAngle, Angle.Angle180.some))
+  /** Decodes the N159 header after swapping one header card for another of the same width. */
+  private def n159HeaderWith(from: String, to: String) =
+    assertEquals(from.length, to.length, "patch must preserve card width")
+    bytes("/n159_ODF.fits").compile
+      .to(Array)
+      .flatMap: bs =>
+        val text  = new String(bs.map(b => (b & 0xff).toChar))
+        val index = text.indexOf(from)
+        assert(index >= 0, s"'$from' not found in fixture")
+        to.zipWithIndex.foreach((c, i) => bs(index + i) = c.toByte)
+        Stream.emits(bs).covary[IO].through(MosMaskReader.header[IO]).compile.lastOrError
+
+  test("Flamingos-2 MASK_PA from GMMPS 1.5.2 is still mirrored"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSVER= '1.5.2   '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(255.5).some)
+
+  test("Flamingos-2 MASK_PA from GMMPS after 1.5.2 is taken as-is"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSVER= '1.5.10  '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(104.5).some)
+
+  test("Flamingos-2 MASK_PA with no GMMPSVER is taken as-is"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSXXX= '1.4.3   '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(104.5).some)
 
   test("GMOS-S design is microshuffling"):
     bytes("/ngc7796_ODF.fits")

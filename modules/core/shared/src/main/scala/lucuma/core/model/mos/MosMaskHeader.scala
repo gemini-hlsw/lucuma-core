@@ -35,7 +35,8 @@ import monocle.Lens
  * @param pixelScale          nominal pre-image plate scale
  * @param pointing            pointing centre of the pre-image
  * @param positionAngle       position angle the mask must be observed at, in the OT convention;
- *                            for Flamingos-2 this is 360 - `MASK_PA`. Absent in designs produced
+ *                            for Flamingos-2 designs from GMMPS 1.5.2 or earlier this is
+ *                            360 - `MASK_PA`. Absent in designs produced
  *                            before mask design software began recording it
  * @param hasTiltedSlits      whether any slit in the design is tilted
  * @param nodAndShuffle       Nod & Shuffle configuration, if any

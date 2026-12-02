@@ -52,9 +52,10 @@ slit is displaced from its object by the two offsets and may be tilted about its
 > determine all of it, with parity the only per-instrument assumption — the same one GMMPS
 > itself enforces.
 
-> **`MASK_PA` is not always the OT position angle.** For Flamingos-2 it counts in the opposite
-> sense to the OT, so PA(OT) + PA(ODF) = 360 (rule reported by the instrument team; GMMPS shows
-> the ODF value). GMOS files already carry the OT value. `MosMaskHeaderDecoder` converts, so
+> **`MASK_PA` is not always the OT position angle.** For Flamingos-2 masks written by GMMPS
+> 1.5.2 or earlier (`GMMPSVER`) it counts in the opposite sense to the OT, so
+> PA(OT) + PA(ODF) = 360 (rule reported by the instrument team; GMMPS shows the ODF value).
+> Newer versions, files with a missing or unreadable `GMMPSVER`, and GMOS files are taken as-is. `MosMaskHeaderDecoder` converts, so
 > `MosMaskHeader.positionAngle` is always the OT angle; the raw value stays in `keywords`. In terms
 > of the fitted rotation `θ`: GMOS PA = 180° − θ, Flamingos-2 PA = 90° − θ. For `n159_ODF.fits`,
 > `MASK_PA = 104.5` gives an OT PA of 255.5°, matching the pre-image's own `PA = 255.7`.
