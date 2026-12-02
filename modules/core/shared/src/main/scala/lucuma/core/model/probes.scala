@@ -81,7 +81,7 @@ trait probes:
         Pwfs
       case FacilityObservingModeType.GhostIfu =>
         Pwfs
-      case FacilityObservingModeType.ScorpioLongSlit =>
+      case FacilityObservingModeType.ScorpioLongSlit | FacilityObservingModeType.ScorpioImaging =>
         Pwfs
 
   /**

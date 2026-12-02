@@ -121,6 +121,7 @@ enum FacilityObservingModeType(
   case GnirsIfu           extends FacilityObservingModeType("gnirs_ifu",             Instrument.Gnirs,      PosAngleConstraint.Fixed(Angle.Angle0))
   case Igrins2LongSlit    extends FacilityObservingModeType("igrins_2_long_slit",    Instrument.Igrins2,    PosAngleConstraint.AverageParallactic)
   case ScorpioLongSlit    extends FacilityObservingModeType("scorpio_long_slit",     Instrument.Scorpio,    PosAngleConstraint.AverageParallactic)
+  case ScorpioImaging     extends FacilityObservingModeType("scorpio_imaging",       Instrument.Scorpio,    PosAngleConstraint.Unbounded)
 
   override def observatory: Observatory =
     Observatory.Gemini
