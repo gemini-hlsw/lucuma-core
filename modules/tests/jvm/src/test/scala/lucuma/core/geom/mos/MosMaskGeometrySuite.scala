@@ -9,6 +9,7 @@ import fs2.io.readClassLoaderResource
 import lucuma.catalog.mos.MosMaskReader
 import lucuma.core.geom.jts.JtsShape
 import lucuma.core.geom.jts.interpreter.given
+import lucuma.core.math.Angle
 import lucuma.core.model.mos.MosMaskHeader
 import lucuma.core.model.mos.MosMaskSlit
 import munit.CatsEffectSuite
@@ -66,3 +67,19 @@ class MosMaskGeometrySuite extends CatsEffectSuite:
 
   test("Flamingos-2: fitted rotation matches the pre-image WCS"):
     assertRotation("n159_ODF.fits", -165.4854)
+
+  // The header PA and the fitted rotation are independent; they agree only under the right
+  // convention. GMOS: PA = 180 - θ. Flamingos-2: PA = 90 - θ, i.e. 360 - MASK_PA.
+  private def assertPositionAngle(resource: String, fromRotation: Double => Double): IO[Unit] =
+    mask(resource).map { (h, s) =>
+      val g  = MosMaskGeometry.fromMask(h, s).getOrElse(fail(s"cannot orient $resource"))
+      val pa = h.positionAngle.getOrElse(fail(s"no MASK_PA in $resource"))
+      val d  = Angle.fromDoubleDegrees(fromRotation(g.rotation.toDoubleDegrees)) - pa
+      assertEqualsDouble(d.toSignedDoubleDegrees, 0.0, 0.1)
+    }
+
+  test("GMOS-S: header position angle agrees with the fitted rotation"):
+    assertPositionAngle("ngc7796_ODF.fits", 180 - _)
+
+  test("Flamingos-2: header position angle agrees with the fitted rotation"):
+    assertPositionAngle("n159_ODF.fits", 90 - _)

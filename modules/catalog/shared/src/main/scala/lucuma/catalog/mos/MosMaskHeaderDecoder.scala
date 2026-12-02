@@ -55,6 +55,28 @@ object MosMaskHeaderDecoder:
       case Instrument.Flamingos2 => MosDispersionDirection.Vertical
       case _                     => MosDispersionDirection.Horizontal
 
+  /** Last GMMPS release known to write the Flamingos-2 `MASK_PA` mirrored from the OT. */
+  private val LastMirroredF2Version: List[Int] = List(1, 5, 2)
+
+  private def parseVersion(v: String): Option[List[Int]] =
+    v.trim.split('.').toList.traverse(_.toIntOption).filter(_.nonEmpty)
+
+  private def versionAtMost(v: List[Int], limit: List[Int]): Boolean =
+    val n = v.length.max(limit.length)
+    val c = v.padTo(n, 0).zip(limit.padTo(n, 0)).map(_ compare _).find(_ =!= 0)
+    c.forall(_ < 0)
+
+  /**
+   * Converts `MASK_PA` to the OT position angle. Flamingos-2 files written by GMMPS 1.5.2 or
+   * earlier count it in the opposite sense to the OT, so PA(OT) + PA(ODF) = 360 there. Files with a
+   * missing or unreadable `GMMPSVER`, newer files, and GMOS files are taken as-is.
+   */
+  private def otPositionAngle(i: Instrument, gmmpsVersion: Option[String])(maskPa: Angle): Angle =
+    val mirrored =
+      i === Instrument.Flamingos2 &&
+        gmmpsVersion.flatMap(parseVersion).exists(versionAtMost(_, LastMirroredF2Version))
+    if mirrored then -maskPa else maskPa
+
   def decode(h: FitsHeader): Either[MosMaskProblem, MosMaskHeader] =
     for
       instrument <- decodeInstrument(h)
@@ -68,7 +90,10 @@ object MosMaskHeaderDecoder:
         .getOrElse(impliedDirection(instrument)),
       pixelScale = BigDecimal(pixelScale).withUnit[ArcSecondPerPixel],
       pointing = pointing,
-      positionAngle = h.double("MASK_PA").map(Angle.fromDoubleDegrees),
+      positionAngle = h
+        .double("MASK_PA")
+        .map(Angle.fromDoubleDegrees)
+        .map(otPositionAngle(instrument, h.nonBlank("GMMPSVER"))),
       hasTiltedSlits = h.int("TILTSLIT").exists(_ =!= 0),
       nodAndShuffle = decodeNodAndShuffle(h),
       spectroscopy = decodeSpectroscopy(h),

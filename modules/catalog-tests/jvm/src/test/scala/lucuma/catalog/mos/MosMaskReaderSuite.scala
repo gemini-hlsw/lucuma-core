@@ -67,6 +67,9 @@ class MosMaskReaderSuite extends CatsEffectSuite:
         assertEquals(h.instrument, Instrument.Flamingos2)
         assertEquals(h.dispersionDirection, MosDispersionDirection.Vertical)
         assertEquals(h.pixelScale, BigDecimal(0.1792).pixelScale)
+        // MASK_PA = 104.5 counts the other way round from the OT: PA(OT) = 360 - PA(ODF).
+        assertEquals(h.positionAngle, Angle.fromDoubleDegrees(255.5).some)
+        assertEquals(h.keywords.get("MASK_PA").map(_.trim), "104.5".some)
         assertEquals(h.spectroscopy.grating, "R1200_JH".some)
         assertEquals(h.spectroscopy.dispersion,
                      BigDecimal(0.6667).withUnit[NanometersPerPixel].some
@@ -87,6 +90,30 @@ class MosMaskReaderSuite extends CatsEffectSuite:
           assertEquals(h.instrument, instrument)
           assertEquals(h.pointing, coordinates(pointing))
     }
+
+  /** Decodes the N159 header after swapping one header card for another of the same width. */
+  private def n159HeaderWith(from: String, to: String) =
+    assertEquals(from.length, to.length, "patch must preserve card width")
+    bytes("/n159_ODF.fits").compile
+      .to(Array)
+      .flatMap: bs =>
+        val text  = new String(bs.map(b => (b & 0xff).toChar))
+        val index = text.indexOf(from)
+        assert(index >= 0, s"'$from' not found in fixture")
+        to.zipWithIndex.foreach((c, i) => bs(index + i) = c.toByte)
+        Stream.emits(bs).covary[IO].through(MosMaskReader.header[IO]).compile.lastOrError
+
+  test("Flamingos-2 MASK_PA from GMMPS 1.5.2 is still mirrored"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSVER= '1.5.2   '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(255.5).some)
+
+  test("Flamingos-2 MASK_PA from GMMPS after 1.5.2 is taken as-is"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSVER= '1.5.10  '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(104.5).some)
+
+  test("Flamingos-2 MASK_PA with no GMMPSVER is taken as-is"):
+    n159HeaderWith("GMMPSVER= '1.4.3   '", "GMMPSXXX= '1.4.3   '").map: h =>
+      assertEquals(h.positionAngle, Angle.fromDoubleDegrees(104.5).some)
 
   test("GMOS-S design is microshuffling"):
     bytes("/ngc7796_ODF.fits")
