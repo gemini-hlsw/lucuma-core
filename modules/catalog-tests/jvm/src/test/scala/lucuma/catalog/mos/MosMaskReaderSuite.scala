@@ -67,6 +67,9 @@ class MosMaskReaderSuite extends CatsEffectSuite:
         assertEquals(h.instrument, Instrument.Flamingos2)
         assertEquals(h.dispersionDirection, MosDispersionDirection.Vertical)
         assertEquals(h.pixelScale, BigDecimal(0.1792).pixelScale)
+        // MASK_PA = 104.5 counts the other way round from the OT: PA(OT) = 360 - PA(ODF).
+        assertEquals(h.positionAngle, Angle.fromDoubleDegrees(255.5).some)
+        assertEquals(h.keywords.get("MASK_PA").map(_.trim), "104.5".some)
         assertEquals(h.spectroscopy.grating, "R1200_JH".some)
         assertEquals(h.spectroscopy.dispersion,
                      BigDecimal(0.6667).withUnit[NanometersPerPixel].some
@@ -87,6 +90,13 @@ class MosMaskReaderSuite extends CatsEffectSuite:
           assertEquals(h.instrument, instrument)
           assertEquals(h.pointing, coordinates(pointing))
     }
+
+  test("a Flamingos-2 MASK_PA of 180 is its own OT position angle"):
+    bytes("/GS2025BQ206-01_ODF.fits")
+      .through(MosMaskReader.header[IO])
+      .compile
+      .lastOrError
+      .map(h => assertEquals(h.positionAngle, Angle.Angle180.some))
 
   test("GMOS-S design is microshuffling"):
     bytes("/ngc7796_ODF.fits")

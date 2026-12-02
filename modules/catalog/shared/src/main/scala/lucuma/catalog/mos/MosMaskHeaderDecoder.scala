@@ -55,6 +55,15 @@ object MosMaskHeaderDecoder:
       case Instrument.Flamingos2 => MosDispersionDirection.Vertical
       case _                     => MosDispersionDirection.Horizontal
 
+  /**
+   * Converts `MASK_PA` to the OT position angle. Flamingos-2 files count it in the opposite sense
+   * to the OT, so PA(OT) + PA(ODF) = 360 there; GMOS files already carry the OT value.
+   */
+  private def otPositionAngle(i: Instrument)(maskPa: Angle): Angle =
+    i match
+      case Instrument.Flamingos2 => -maskPa
+      case _                     => maskPa
+
   def decode(h: FitsHeader): Either[MosMaskProblem, MosMaskHeader] =
     for
       instrument <- decodeInstrument(h)
@@ -68,7 +77,8 @@ object MosMaskHeaderDecoder:
         .getOrElse(impliedDirection(instrument)),
       pixelScale = BigDecimal(pixelScale).withUnit[ArcSecondPerPixel],
       pointing = pointing,
-      positionAngle = h.double("MASK_PA").map(Angle.fromDoubleDegrees),
+      positionAngle =
+        h.double("MASK_PA").map(Angle.fromDoubleDegrees).map(otPositionAngle(instrument)),
       hasTiltedSlits = h.int("TILTSLIT").exists(_ =!= 0),
       nodAndShuffle = decodeNodAndShuffle(h),
       spectroscopy = decodeSpectroscopy(h),
