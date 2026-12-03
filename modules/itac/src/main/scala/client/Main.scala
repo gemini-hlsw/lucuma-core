@@ -328,7 +328,7 @@ trait MainOpts { this: CommandIOApp =>
       short = "s",
       long  = "sort",
       help  = s"Fields to sort by, comma-delimited. One or more of ${Ls.Field.all.map(_.name).mkString(",")}. Default is band,ra"
-    ) .withDefault(NonEmptyList.of(Ls.Field.partner, Ls.Field.rank))
+    ) .withDefault(NonEmptyList.of(Ls.Field.partner))
 
   // implicit lazy val ArgumentNelSummarizeField: Argument[NonEmptyList[Summarize.Field]] =
   //   new Argument[NonEmptyList[Summarize.Field]] {

@@ -57,7 +57,6 @@ case class QueueEngine3(
   val queueProposals: List[Proposal] =
     proposals
       .filter(_.tpe.scienceSubtype != ScienceSubtype.Classical)
-      .sortBy(_.ranking.value)
 
   // BlockIterator for a given site and band.
   def iteratorFor(candidates: List[Proposal], band: ScienceBand, site: Site): BlockIterator =
@@ -67,7 +66,7 @@ case class QueueEngine3(
       Enumerated[TimeAccountingCategory]
         .all
         .fproduct: cat =>
-          candidates.map(_.shardFor(site, cat, band)).filterNot(_.isEmpty)
+          candidates.map(_.shardFor(site, cat, band)).filterNot(_.isEmpty).sortBy(_.ranking.value)
         .toMap,
       p => p.observations
     )
@@ -138,7 +137,7 @@ case class QueueEngine3(
 
           // Kick out the lowest-ranked proposale that has a rejected shard, then try again
           val toKickOut: Proposal = 
-            nel.sortBy(_.parentProposal.ranking.value).last.parentProposal
+            nel.sortBy(_.ranking.value).last.parentProposal
 
           val shardsToKickOut: List[ProposalShard] =
             nel.filter(_.parentProposal.reference === toKickOut.reference)

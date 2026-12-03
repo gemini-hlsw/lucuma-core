@@ -13,6 +13,7 @@ import lucuma.core.enums.TooActivation
 import lucuma.core.model.Allocation
 import lucuma.core.model.ProposalReference
 import lucuma.core.util.TimeSpan
+import eu.timepit.refined.types.numeric.PosBigDecimal
 
 /**
  * The slice of a proposal relevant to a specific site and allocation, with observations filtered
@@ -26,6 +27,9 @@ class ProposalShard(
   opaque type Observation <: ItacObservation.Scaled = ItacObservation.Scaled
 
   export parentProposal.tpe
+
+  def ranking: PosBigDecimal =
+    parentProposal.rankings.getOrElse(allocation.category, PosBigDecimal.unsafeFrom(99))
 
   val reference: ProposalShard.Reference =
     ProposalShard.Reference(

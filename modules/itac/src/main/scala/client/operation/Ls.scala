@@ -28,7 +28,7 @@ object Ls {
         f"${Colors.BOLD}${"Id"}%-25s  Site  ${"PI"}%-20s   ${"Rank"}%4s ${"Partner"}%6s   ${"Time"}%6s${Colors.RESET}"
 
       def format(s: ProposalShard): String =
-        f"${s.reference}%-25s  ${s.site.shortName}    ${s.parentProposal.piName}%-20s  ${s.parentProposal.ranking.value}%5.2f  ${s.allocation.category.tag.toUpperCase}%6s  ${s.allocation.duration.toHours}%5.1f h"
+        f"${s.reference}%-25s  ${s.site.shortName}    ${s.parentProposal.piName}%-20s  ${s.ranking.value}%5.2f  ${s.allocation.category.tag.toUpperCase}%6s  ${s.allocation.duration.toHours}%5.1f h"
 
       def findPartner(name: String): F[TimeAccountingCategory] =
         Enumerated[TimeAccountingCategory].all.find(_.tag.equalsIgnoreCase(name)) match {
@@ -54,12 +54,11 @@ object Ls {
     val id      = Field("id",       Order.by(_.reference))
     val site    = Field("site",     Order.by(_.site.shortName))
     val pi      = Field("pi",       Order.by(_ => "todo: partner"))
-    val rank    = Field("rank",     Order.by(_.parentProposal.ranking.value))
     val partner = Field("partner",  Order.by(_.allocation.category))
     val time    = Field("time",     Order.by(_.allocation.duration))
 
     val all: List[Field] =
-      List(id, site, pi, rank, partner, time)
+      List(id, site, pi, partner, time)
 
     def fromString(name: String): Either[String, Field] =
       all.find(_.name.toLowerCase == name)

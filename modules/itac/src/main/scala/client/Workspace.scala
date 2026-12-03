@@ -12,7 +12,6 @@ import client.graphql.Fetch
 import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.Proposal
 import edu.gemini.tac.qengine.p1.ProposalShard
-import eu.timepit.refined.types.numeric.PosDouble
 import io.circe.CursorOp.DownField
 import io.circe.Decoder
 import io.circe.DecodingFailure
@@ -242,7 +241,8 @@ object Workspace {
             then a.groupTree
             else GroupTree.fromList(a.originalObsList ++ b.originalObsList)
           a.copy(
-            ranking = PosDouble.unsafeFrom(a.ranking.value min b.ranking.value),
+            // TODO: accumulate rankings
+            // ranking = PosDouble.unsafeFrom(a.ranking.value min b.ranking.value),
             allocations = allocs,
             groupTree = groups
           )

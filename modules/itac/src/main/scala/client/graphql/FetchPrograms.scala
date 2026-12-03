@@ -55,6 +55,11 @@ object FetchPrograms:
         }
         scienceBand
       }
+      tacFeedback {
+        decision
+        ranking
+        timeAccountingCategory
+      }
       allGroupElements(includeDeleted: false) {
         group {
           minimumRequired

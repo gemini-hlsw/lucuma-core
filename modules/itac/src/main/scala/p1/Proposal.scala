@@ -5,7 +5,6 @@ package edu.gemini.tac.qengine.p1
 
 import cats.data.NonEmptyList
 import cats.syntax.all.*
-import eu.timepit.refined.types.numeric.PosDouble
 import lucuma.core.data.Metadata
 import lucuma.core.enums.Observatory
 import lucuma.core.enums.ScienceBand
@@ -24,6 +23,7 @@ import java.io.File
 import java.time.LocalDate
 
 import GroupTree.flattenAndScale
+import eu.timepit.refined.types.numeric.PosBigDecimal
 
 case class Proposal(
   xmlFile: Option[File],
@@ -35,7 +35,7 @@ case class Proposal(
   too: TooActivation = TooActivation.None,
   groupTree: GroupTree[ItacObservation] = GroupTree.empty,
   cfpActive: DateInterval = DateInterval.between(LocalDate.now(), LocalDate.now()),
-  ranking: PosDouble = PosDouble.MaxValue // defaulted to avoid having to change all the tests
+  rankings: Map[TimeAccountingCategory, PosBigDecimal] = Map.empty
 ) {
 
   object tpe {
@@ -188,8 +188,8 @@ object Proposal:
     allocations: NonEmptyList[Allocation],
     scienceSubtype: ScienceSubtype = ScienceSubtype.Queue,
     too: TooActivation = TooActivation.None,
-     groupTree: GroupTree[ItacObservation] = GroupTree.empty,
+    groupTree: GroupTree[ItacObservation] = GroupTree.empty,
     cfpActive: DateInterval = DateInterval.between(LocalDate.now(), LocalDate.now()),
-    ranking: PosDouble = PosDouble.MaxValue // defaulted to avoid having to change all the tests
+    rankings: Map[TimeAccountingCategory, PosBigDecimal] = Map.empty
   ): Proposal =
-    apply(None, reference, "Unknown", "Unknown", allocations, scienceSubtype, too, groupTree, cfpActive, ranking)
+    apply(None, reference, "Unknown", "Unknown", allocations, scienceSubtype, too, groupTree, cfpActive, rankings)

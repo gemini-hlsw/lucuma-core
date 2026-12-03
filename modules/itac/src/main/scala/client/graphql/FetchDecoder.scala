@@ -3,13 +3,13 @@
 
 package client.graphql
 
+import cats.syntax.all.*
 import cats.data.NonEmptyList
 import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.ItacObservation
 import edu.gemini.tac.qengine.p1.ItacTarget
 import edu.gemini.tac.qengine.p1.Proposal
 import eu.timepit.refined.types.numeric.NonNegShort
-import eu.timepit.refined.types.numeric.PosDouble
 import eu.timepit.refined.types.numeric.PosLong
 import io.circe.Decoder
 import io.circe.DecodingFailure
@@ -41,6 +41,7 @@ import lucuma.core.util.DateInterval
 import lucuma.core.util.TimeSpan
 
 import java.time.LocalDate
+import eu.timepit.refined.types.numeric.PosBigDecimal
 
 object FetchDecoder:
 
@@ -153,6 +154,14 @@ object FetchDecoder:
     hc.as[List[GroupTree.Item[Observation.Id]]]
       .map(GroupTree.unfold)      
 
+  given Decoder[Map[TimeAccountingCategory, PosBigDecimal]] =
+    val decodePair: Decoder[(TimeAccountingCategory, PosBigDecimal)] = hc =>
+      for
+        c <- hc.downField("timeAccountingCategory").as[TimeAccountingCategory]
+        r <- hc.downField("ranking").as[PosBigDecimal]
+      yield (c, r)
+    hc => hc.as(using Decoder.decodeOption(using Decoder.decodeList(using decodePair))).map(_.orEmpty.toMap)
+
   given Decoder[Either[String, (Proposal, GroupTree[Observation.Id])]] = hc =>
     for 
       name              <- hc.downField("name").as[String]
@@ -164,6 +173,7 @@ object FetchDecoder:
       cfpActive         <- hc.downFields("proposal", "call", "active").as[DateInterval]
       groupTree         <- hc.downField("allGroupElements").as[GroupTree[Observation.Id]]
       allocations       <- hc.downField("allocations").as[List[Allocation]]
+      rankings          <- hc.downField("tacFeedback").as[Map[TimeAccountingCategory, PosBigDecimal]]
     yield NonEmptyList.fromList(allocations)
       match
         case None => Left(s"${proposalReference.label}: submitted proposal has no allocations (yet), skipping")
@@ -177,7 +187,7 @@ object FetchDecoder:
             scienceSubtype = scienceSubtype,
             too            = maxTooActivation,
             cfpActive      = cfpActive,
-            ranking        = PosDouble.unsafeFrom(0.1) // TODO,
+            rankings       = rankings
           ),
           groupTree
         ))

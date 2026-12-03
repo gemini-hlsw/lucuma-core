@@ -21,7 +21,7 @@ object Info:
           val ss = p.shards
           Sync[F].blocking:
             println()
-            println(f"${p.reference.label} (${p.piName}) - ${p.tpe.scienceSubtype} Proposal ${Some(ss.length).filter(_ > 1).foldMap(n => s"with $n shards")} - Ranking ${p.ranking.value}%2.1f")  
+            println(f"${p.reference.label} (${p.piName}) - ${p.tpe.scienceSubtype} Proposal ${Some(ss.length).filter(_ > 1).foldMap(n => s"with $n shards")}")  
             println()
             println("  Allocations:")
             p.allocations.toList.foreach: a =>
