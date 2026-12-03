@@ -3,8 +3,11 @@
 
 package lucuma.core.geom.gmos
 
+import cats.syntax.all.*
 import lucuma.core.enums.GmosNorthFpu
+import lucuma.core.enums.GmosNorthIfuFpu
 import lucuma.core.enums.GmosSouthFpu
+import lucuma.core.enums.GmosSouthIfuFpu
 import lucuma.core.enums.Site
 import lucuma.core.geom.*
 import lucuma.core.geom.syntax.all.*
@@ -114,14 +117,21 @@ trait GmosScienceAreaGeometry {
     ): ShapeExpression =
       ifuFov(fieldWidth).shapeAt(offsetPos, posAngle)
 
-    /** The sky field, drawn separately so it can be labelled: it is nowhere near the base. */
+    /**
+     * The sky field, drawn separately so it can be labelled: it is nowhere near the base. Empty
+     * for the nod & shuffle units, which mask it.
+     */
     def skyShapeAt(
-      posAngle:   Angle,
-      offsetPos:  Offset,
-      fieldWidth: Angle,
-      site:       Site
+      posAngle:  Angle,
+      offsetPos: Offset,
+      fpu:       Either[GmosNorthIfuFpu, GmosSouthIfuFpu]
     ): ShapeExpression =
-      ifuSkyFov(fieldWidth, site).shapeAt(offsetPos, posAngle)
+      fpu
+        .fold(
+          north => ifuSkyFov(north.fieldWidth, Site.GN).some,
+          south => Option.when(south.hasSkyField)(ifuSkyFov(south.fieldWidth, Site.GS))
+        )
+        .fold(ShapeExpression.empty)(_.shapeAt(offsetPos, posAngle))
 
   object longSlitMode:
     def shapeAt(

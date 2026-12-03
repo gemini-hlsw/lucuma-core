@@ -3,10 +3,11 @@
 
 package lucuma.core.geom.gmos
 
+import cats.syntax.all.*
 import lucuma.core.enums.GmosNorthIfuFpu
 import lucuma.core.enums.GmosSouthIfuFpu
-import lucuma.core.enums.Site
 import lucuma.core.geom.ScienceAreaGeometrySuite
+import lucuma.core.geom.ShapeExpression
 import lucuma.core.geom.jts.interpreter.given
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -31,19 +32,24 @@ class GmosScienceAreaGeometrySuite extends ScienceAreaGeometrySuite:
       assertCloseArcsec(p, 3.5)
       assertCloseArcsec(q, 5.0)
 
-  private def skySides(fieldWidth: Angle, site: Site): (Angle, Angle) =
-    sides(scienceArea.ifuMode.skyShapeAt(Angle.Angle0, Offset.Zero, fieldWidth, site))
+  private type IfuFpu = Either[GmosNorthIfuFpu, GmosSouthIfuFpu]
 
-  private def skyCentreArcsecP(fieldWidth: Angle, site: Site): Double =
-    val b = scienceArea.ifuMode.skyShapeAt(Angle.Angle0, Offset.Zero, fieldWidth, site).eval.boundingOffsets
+  private def skyShape(fpu: IfuFpu): ShapeExpression =
+    scienceArea.ifuMode.skyShapeAt(Angle.Angle0, Offset.Zero, fpu)
+
+  private def skySides(fpu: IfuFpu): (Angle, Angle) =
+    sides(skyShape(fpu))
+
+  private def skyCentreArcsecP(fpu: IfuFpu): Double =
+    val b = skyShape(fpu).eval.boundingOffsets
     (b.topLeft.p.toAngle.toSignedDoubleDegrees + b.bottomRight.p.toAngle.toSignedDoubleDegrees) / 2.0 * 3600.0
 
   // The sky bundle is half the width of the target bundle: one pseudo-slit samples half of each.
   test("sky field is half the width of the target field"):
-    val (p2, q2) = skySides(GmosNorthIfuFpu.TwoSlits.fieldWidth, Site.GN)
+    val (p2, q2) = skySides(GmosNorthIfuFpu.TwoSlits.asLeft)
     assertCloseArcsec(p2, 3.5)
     assertCloseArcsec(q2, 5.0)
-    val (p1, q1) = skySides(GmosNorthIfuFpu.OneSlitRed.fieldWidth, Site.GN)
+    val (p1, q1) = skySides(GmosNorthIfuFpu.OneSlitRed.asLeft)
     assertCloseArcsec(p1, 1.75)
     assertCloseArcsec(q1, 5.0)
 
@@ -52,9 +58,24 @@ class GmosScienceAreaGeometrySuite extends ScienceAreaGeometrySuite:
   // East, a positive p here. Getting this backwards, as we did, points an observer's sky bundle at
   // the wrong patch of sky.
   test("sky field sits ~62\" away, East in North and West in South"):
-    assertEqualsDouble(skyCentreArcsecP(GmosNorthIfuFpu.TwoSlits.fieldWidth, Site.GN), 61.75, 0.01)
-    assertEqualsDouble(skyCentreArcsecP(GmosSouthIfuFpu.TwoSlits.fieldWidth, Site.GS), -61.75, 0.01)
+    assertEqualsDouble(skyCentreArcsecP(GmosNorthIfuFpu.TwoSlits.asLeft), 61.75, 0.01)
+    assertEqualsDouble(skyCentreArcsecP(GmosSouthIfuFpu.TwoSlits.asRight), -61.75, 0.01)
 
   test("one-slit sky field shifts in with the narrower fields"):
-    assertEqualsDouble(skyCentreArcsecP(GmosNorthIfuFpu.OneSlitRed.fieldWidth, Site.GN), 60.875, 0.01)
-    assertEqualsDouble(skyCentreArcsecP(GmosSouthIfuFpu.OneSlitRed.fieldWidth, Site.GS), -60.875, 0.01)
+    assertEqualsDouble(skyCentreArcsecP(GmosNorthIfuFpu.OneSlitRed.asLeft), 60.875, 0.01)
+    assertEqualsDouble(skyCentreArcsecP(GmosSouthIfuFpu.OneSlitRed.asRight), -60.875, 0.01)
+
+  // OCS GmosScienceAreaGeometry.ifuFOV narrows the target field by 2" for nod & shuffle and
+  // draws no sky field.
+  test("nod & shuffle IFU science area is 2\" narrower (5\" x 5\", 2.5\" x 5\" for one slit)"):
+    val (p2, q2) = ifuSides(GmosSouthIfuFpu.NsTwoSlits.fieldWidth)
+    assertCloseArcsec(p2, 5.0)
+    assertCloseArcsec(q2, 5.0)
+    List(GmosSouthIfuFpu.NsOneSlitRed, GmosSouthIfuFpu.NsOneSlitBlue).foreach: u =>
+      val (p1, q1) = ifuSides(u.fieldWidth)
+      assertCloseArcsec(p1, 2.5)
+      assertCloseArcsec(q1, 5.0)
+
+  test("nod & shuffle IFU units have no sky field"):
+    List(GmosSouthIfuFpu.NsTwoSlits, GmosSouthIfuFpu.NsOneSlitRed, GmosSouthIfuFpu.NsOneSlitBlue).foreach: u =>
+      assert(skyShape(u.asRight).eval.area.toMicroarcsecondsSquared === 0L, u.toString)
