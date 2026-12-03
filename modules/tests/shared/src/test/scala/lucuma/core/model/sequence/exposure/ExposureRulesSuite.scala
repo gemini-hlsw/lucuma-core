@@ -4,10 +4,12 @@
 package lucuma.core.model.sequence.exposure
 
 import cats.syntax.all.*
+import eu.timepit.refined.types.numeric.PosInt
 import eu.timepit.refined.types.string.NonEmptyString
 import lucuma.core.enums.Flamingos2ReadMode
 import lucuma.core.enums.GmosAmpGain
 import lucuma.core.enums.GmosBinning
+import lucuma.core.enums.GmosEOffsetting
 import lucuma.core.enums.GmosNorthFilter
 import lucuma.core.enums.GmosSouthFilter
 import lucuma.core.enums.GmosXBinning
@@ -16,6 +18,7 @@ import lucuma.core.enums.GnirsReadMode
 import lucuma.core.enums.ObservationValidationCode
 import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.SkyBackground
+import lucuma.core.enums.SmartGcalType
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.arb.ArbConstraintSet.given
 import lucuma.core.model.sequence.Step
@@ -31,8 +34,10 @@ import lucuma.core.model.sequence.ghost.arb.ArbGhostDynamicConfig.given
 import lucuma.core.model.sequence.gmos.DynamicConfig
 import lucuma.core.model.sequence.gmos.GmosCcdMode
 import lucuma.core.model.sequence.gmos.GmosGratingConfig
+import lucuma.core.model.sequence.gmos.GmosNodAndShuffle
 import lucuma.core.model.sequence.gmos.arb.ArbDynamicConfig.given
 import lucuma.core.model.sequence.gmos.arb.ArbGmosGratingConfig.given
+import lucuma.core.model.sequence.gmos.arb.ArbGmosNodAndShuffle.given
 import lucuma.core.model.sequence.igrins2.Igrins2DynamicConfig
 import lucuma.core.model.sequence.igrins2.arb.ArbIgrins2DynamicConfig.given
 import lucuma.core.model.sequence.scorpio.ScorpioChannelConfig
@@ -167,6 +172,27 @@ class ExposureRulesSuite extends FunSuite:
 
   test("errors hide warnings"):
     assertEquals(violations(SkyBackground.Dark, gmosNorth(6397)), List(saturation("Dark", 6396, false)))
+
+  // Nod & shuffle
+
+  private val NodAndShuffleCosmicRays =
+    "Exposure times above 1200 s are not recommended for GMOS North nod & shuffle exposures, counting every cycle and its overhead, due to cosmic ray contamination."
+
+  private def nodAndShuffleViolations(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[String] =
+    val nodAndShuffle = sample[GmosNodAndShuffle].copy(eOffset = GmosEOffsetting.Off, shuffleCycles = PosInt.unsafeFrom(cycles))
+    ExposureRules.check(step, ctx(SkyBackground.Dark).copy(gmosNodAndShuffle = nodAndShuffle.some)).map(_.message)
+
+  test("cosmic rays limit a nod & shuffle exposure over all its cycles"):
+    // 5 cycles of 2 x 60 s + 36 s = 780 s, 10 cycles = 1560 s.
+    assertEquals(nodAndShuffleViolations(5, gmosNorth(60, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false)), List(NodAndShuffleCosmicRays))
+
+  test("a nod & shuffle dark nods and shuffles, a flat does not"):
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark)), List(NodAndShuffleCosmicRays))
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.SmartGcal(SmartGcalType.Flat), observeClass = ObserveClass.NightCal)), Nil)
+
+  test("the exposure at each nod position must still be whole seconds"):
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(BigDecimal("1.5"), imaging = false)), List("Exposure times for GMOS North must be a whole number of seconds."))
 
   test("GMOS saturation depends on the sky background"):
     assertEquals(violations(SkyBackground.Bright, gmosNorth(457)), List(saturation("Bright", 456, false)))

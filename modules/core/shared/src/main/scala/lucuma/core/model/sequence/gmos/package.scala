@@ -13,3 +13,10 @@ import lucuma.core.util.TimeSpan
  */
 val MinExposureTime: TimeSpan        = 1.secTimeSpan
 val MaxWarningExposureTime: TimeSpan = 1200.secTimeSpan
+
+/**
+ * Overhead of each nod & shuffle cycle, nodding with telescope offsets or with
+ * electronic offsets (OCS REL-1935).
+ */
+val NodAndShuffleCycleOverhead: TimeSpan        = 36.secTimeSpan
+val NodAndShuffleEOffsetCycleOverhead: TimeSpan = 23200.msTimeSpan
