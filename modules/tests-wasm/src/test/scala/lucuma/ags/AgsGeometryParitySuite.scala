@@ -24,6 +24,7 @@ import lucuma.core.math.Coordinates
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
+import lucuma.core.model.sequence.gmos.GmosIfuFpu
 
 /**
  * Cross-engine parity: every `AgsParams` variant evaluated with JTS and with the wasm kernel,
@@ -77,9 +78,9 @@ class AgsGeometryParitySuite extends munit.FunSuite with WasmKernelFixture:
         "GMOS-S long slit 0.5 bottom" ->
           AgsParams.GmosLongSlit(GmosSouthFpu.LongSlit_0_50.asRight, PortDisposition.Bottom),
         "GMOS-N N&S 0.5"              -> AgsParams.GmosLongSlit(GmosNorthFpu.Ns1.asLeft),
-        "GMOS-N IFU-2"                -> AgsParams.GmosIfu(GmosNorthIfuFpu.TwoSlits.asLeft),
+        "GMOS-N IFU-2"                -> AgsParams.GmosIfu(GmosIfuFpu.North(GmosNorthIfuFpu.TwoSlits)),
         "GMOS-S IFU-R bottom"         ->
-          AgsParams.GmosIfu(GmosSouthIfuFpu.OneSlitRed.asRight, PortDisposition.Bottom),
+          AgsParams.GmosIfu(GmosIfuFpu.South(GmosSouthIfuFpu.OneSlitRed), PortDisposition.Bottom),
         "GMOS-N MOS"                  -> AgsParams.GmosMos(Site.GN),
         "GMOS-S MOS bottom"           -> AgsParams.GmosMos(Site.GS, PortDisposition.Bottom),
         "F2 long slit 2px"            ->

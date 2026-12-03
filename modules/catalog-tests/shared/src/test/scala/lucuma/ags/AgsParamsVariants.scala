@@ -11,6 +11,7 @@ import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
+import lucuma.core.model.sequence.gmos.GmosIfuFpu
 
 /** The `AgsParams` variants the placement suites run over, with the angles and offsets to try. */
 object AgsParamsVariants:
@@ -43,10 +44,10 @@ object AgsParamsVariants:
         AgsParams.GmosLongSlit(GmosSouthFpu.LongSlit_0_50.asRight, PortDisposition.Bottom)
       ) ++
       withProbes("GMOS-N N&S 0.5", AgsParams.GmosLongSlit(GmosNorthFpu.Ns1.asLeft)) ++
-      withProbes("GMOS-N IFU-2", AgsParams.GmosIfu(GmosNorthIfuFpu.TwoSlits.asLeft)) ++
+      withProbes("GMOS-N IFU-2", AgsParams.GmosIfu(GmosIfuFpu.North(GmosNorthIfuFpu.TwoSlits))) ++
       withProbes(
         "GMOS-S IFU-R bottom",
-        AgsParams.GmosIfu(GmosSouthIfuFpu.OneSlitRed.asRight, PortDisposition.Bottom)
+        AgsParams.GmosIfu(GmosIfuFpu.South(GmosSouthIfuFpu.OneSlitRed), PortDisposition.Bottom)
       ) ++
       withProbes("GMOS-N MOS", AgsParams.GmosMos(Site.GN)) ++
       withProbes("GMOS-S MOS bottom", AgsParams.GmosMos(Site.GS, PortDisposition.Bottom)) ++

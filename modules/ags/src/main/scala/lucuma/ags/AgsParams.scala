@@ -8,15 +8,12 @@ import cats.Order
 import cats.data.NonEmptyList
 import cats.data.NonEmptyMap
 import cats.derived.*
-import cats.syntax.either.*
 import cats.syntax.option.*
 import lucuma.core.enums.AltairMode
 import lucuma.core.enums.Flamingos2LyotWheel
 import lucuma.core.enums.GmosFpuType
 import lucuma.core.enums.GmosNorthFpu
-import lucuma.core.enums.GmosNorthIfuFpu
 import lucuma.core.enums.GmosSouthFpu
-import lucuma.core.enums.GmosSouthIfuFpu
 import lucuma.core.enums.GnirsCamera
 import lucuma.core.enums.GnirsFilter
 import lucuma.core.enums.GnirsFpuIfu
@@ -40,6 +37,7 @@ import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
+import lucuma.core.model.sequence.gmos.GmosIfuFpu
 
 sealed trait AgsGeomCalc:
   // Indicates if the given offset is reachable
@@ -275,7 +273,7 @@ object AgsParams:
    * variant instead of a `GmosLongSlit`.
    */
   case class GmosIfu private (
-    fpu:   Either[GmosNorthIfuFpu, GmosSouthIfuFpu],
+    fpu:   GmosIfuFpu,
     port:  PortDisposition,
     probe: GuideProbe
   ) extends AgsParams
@@ -287,10 +285,6 @@ object AgsParams:
 
     protected def withPWFSProbe(probe: PWFSGuideProbe): GmosIfu = copy(probe = probe)
 
-    private def gmosFpu: Either[GmosNorthFpu, GmosSouthFpu] = fpu.fold(_.fpu.asLeft, _.fpu.asRight)
-
-    private def fieldWidth: Angle = fpu.fold(_.fieldWidth, _.fieldWidth)
-
     override def patrolFieldAt(
       posAngle: Angle,
       offset:   Offset,
@@ -298,14 +292,14 @@ object AgsParams:
     ): ShapeExpression =
       probe match
         case GuideProbe.GmosOIWFS =>
-          oiwfs.patrolField.fpuMode.patrolFieldAt(posAngle, offset, gmosFpu, port, pivot)
+          oiwfs.patrolField.fpuMode.patrolFieldAt(posAngle, offset, fpu.fpu, port, pivot)
         case _: PWFSGuideProbe    =>
           pwfs.patrolField.patrolFieldAt(posAngle, offset, pivot)
         case _                    =>
           ShapeExpression.empty
 
     override def scienceArea(posAngle: Angle, offset: Offset): ShapeExpression =
-      gmos.scienceArea.ifuMode.shapeAt(posAngle, offset, fieldWidth)
+      gmos.scienceArea.ifuMode.shapeAt(posAngle, offset, fpu.fieldWidth)
 
     override protected def oiwfsArmShape: ShapeExpression = oiwfs.probeArm.shape
 
@@ -314,13 +308,13 @@ object AgsParams:
       guideStar: Offset,
       offset:    Offset
     ): Angle =
-      oiwfs.probeArm.fpuMode.angleAt(posAngle, guideStar, offset, gmosFpu, port)
+      oiwfs.probeArm.fpuMode.angleAt(posAngle, guideStar, offset, fpu.fpu, port)
 
     override def scienceDiameter: Angle = GmosScienceDiameter
 
   object GmosIfu:
     def apply(
-      fpu:  Either[GmosNorthIfuFpu, GmosSouthIfuFpu],
+      fpu:  GmosIfuFpu,
       port: PortDisposition = PortDisposition.Side
     ): GmosIfu =
       new GmosIfu(fpu, port, GuideProbe.GmosOIWFS)
