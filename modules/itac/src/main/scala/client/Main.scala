@@ -28,6 +28,8 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.nio.file.Path
 import java.nio.file.Paths
 import scala.util.control.NonFatal
+import lucuma.core.math.Angle
+import itac.operation.Duplicates
 
 object Main extends CommandIOApp(
   name    = "itac",
@@ -302,19 +304,19 @@ trait MainOpts { this: CommandIOApp =>
     Opts.argument[String]("proposal reference").mapValidated: s =>
       ProposalReference.fromString.getOption(s).toValidNel(s"Invalid proposal reference: $s")      
 
-  // implicit lazy val ArgumentAngle: Argument[Angle] =
-  //   new Argument[Angle] {
-  //     def defaultMetavar: String = "dd:mm:ss.xxx"
-  //     def read(string: String): ValidatedNel[String,Angle] =
-  //       Angle.fromStringDMS.getOption(string).toValidNel(s"Expected dd:mm:ss.xxx, found $string")
-  //   }
+  implicit lazy val ArgumentAngle: Argument[Angle] =
+    new Argument[Angle] {
+      def defaultMetavar: String = "dd:mm:ss.xxx"
+      def read(string: String): ValidatedNel[String,Angle] =
+        Angle.fromStringDMS.getOption(string).toValidNel(s"Expected dd:mm:ss.xxx, found $string")
+    }
 
-  // lazy val tolerance: Opts[Angle] =
-  //   Opts.option[Angle](
-  //     short = "t",
-  //     long = "tolerance",
-  //     help = "Angular separation of targets that might be the same. Default 00:00:10.00"
-  //   ).withDefault(Angle.fromDoubleArcseconds(10))
+  lazy val tolerance: Opts[Angle] =
+    Opts.option[Angle](
+      short = "t",
+      long = "tolerance",
+      help = "Angular separation of targets that might be the same. Default 00:00:10.00"
+    ).withDefault(Angle.fromDoubleArcseconds(10))
 
   implicit lazy val ArgumentNelLsField: Argument[NonEmptyList[Ls.Field]] =
     new Argument[NonEmptyList[Ls.Field]] {
@@ -386,11 +388,11 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Sends all emails in the emails/ folder."
   //   )(Opts.flag("dry-run", "Test, but don't actually send emails.", "n").orFalse.map(EmailSend[IO](_)))
 
-  // lazy val duplicates: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "duplicates",
-  //     header = "Search for duplicate targets."
-  //   )((siteConfig, rolloverReport, tolerance).mapN((sc, rr, t) => Duplicates[IO](QueueEngine, sc, rr, t)))
+  lazy val duplicates: Command[Operation[IO]] =
+    Command(
+      name   = "duplicates",
+      header = "Search for duplicate targets."
+    )(tolerance.map(t => Duplicates[IO](t)))
 
   lazy val ops: Opts[Operation[IO]] =
     List(
@@ -402,7 +404,7 @@ trait MainOpts { this: CommandIOApp =>
       // rollover,
       queue,
       // summarize,
-      // duplicates,
+      duplicates,
       // export,
       // splits,
       // scheduling,
