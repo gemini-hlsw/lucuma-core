@@ -4,6 +4,7 @@
 package lucuma.core.model.sequence.exposure
 
 import cats.syntax.all.*
+import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.ScorpioFilter
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.sequence.Step
@@ -12,6 +13,7 @@ import lucuma.core.model.sequence.flamingos2.Flamingos2DynamicConfig
 import lucuma.core.model.sequence.ghost.GhostDynamicConfig
 import lucuma.core.model.sequence.gmos.DynamicConfig
 import lucuma.core.model.sequence.gmos.GmosCcdMode
+import lucuma.core.model.sequence.gmos.GmosNodAndShuffle
 import lucuma.core.model.sequence.gnirs.GnirsDynamicConfig
 import lucuma.core.model.sequence.igrins2.Igrins2DynamicConfig
 import lucuma.core.model.sequence.scorpio.ScorpioDynamicConfig
@@ -35,7 +37,8 @@ object PendingExposureRules:
    * itself.
    */
   final case class Context(
-    constraints: ConstraintSet
+    constraints:       ConstraintSet,
+    gmosNodAndShuffle: Option[GmosNodAndShuffle]
   )
 
   given PendingExposureRules[Flamingos2DynamicConfig] = (step, _) =>
@@ -49,28 +52,42 @@ object PendingExposureRules:
 
   // GMOS North and South differ only in their filter type and rules.  Imaging
   // exposures are science steps with neither a grating nor a focal plane unit;
-  // `ExposureRules` decides which of them to check for saturation.
+  // `ExposureRules` decides which of them to check for saturation.  In a nod &
+  // shuffle observation only science and dark steps nod and shuffle; its
+  // acquisition steps are science steps too, told apart by their class.
   private def gmos[F](
-    step:       Step[?],
-    exposure:   TimeSpan,
-    readout:    GmosCcdMode,
-    filter:     Option[F],
-    hasGrating: Boolean,
-    hasFpu:     Boolean
+    step:               Step[?],
+    ctx:                Context,
+    exposure:           TimeSpan,
+    readout:            GmosCcdMode,
+    filter:             Option[F],
+    hasGrating:         Boolean,
+    hasFpu:             Boolean,
+    subexposureRules:   List[ExposureRule],
+    nodAndShuffleRules: List[ExposureRule]
   )(rules: Option[ExposureRules.GmosImaging[F]] => List[ExposureRule]): List[(TimeSpan, List[ExposureRule])] =
-    val isImaging = step.stepConfig === StepConfig.Science && !hasGrating && !hasFpu
-    val imaging   = Option.when(isImaging):
-      ExposureRules.GmosImaging(step.observeClass, filter, readout.xBin, readout.yBin, readout.ampGain)
-    List(exposure -> rules(imaging))
+    val isScience        = step.stepConfig === StepConfig.Science
+    val isAcquisition    = step.observeClass === ObserveClass.Acquisition
+    val isNodAndShuffled = (isScience && !isAcquisition) || step.stepConfig === StepConfig.Dark
+    ctx.gmosNodAndShuffle.filter(_ => isNodAndShuffled) match
+      case Some(nodAndShuffle) =>
+        List(
+          GmosNodAndShuffle.subexposureTime(exposure) -> subexposureRules,
+          nodAndShuffle.elapsedTime(exposure)         -> nodAndShuffleRules
+        )
+      case None                =>
+        val imaging = Option.when(isScience && !hasGrating && !hasFpu):
+          ExposureRules.GmosImaging(step.observeClass, filter, readout.xBin, readout.yBin, readout.ampGain)
+        List(exposure -> rules(imaging))
 
   given PendingExposureRules[DynamicConfig.GmosNorth] = (step, ctx) =>
     val d = step.instrumentConfig
-    gmos(step, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined):
+    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosNorthSubexposure, ExposureRules.gmosNorthNodAndShuffle):
       ExposureRules.gmosNorth(_, ctx.constraints.skyBackground)
 
   given PendingExposureRules[DynamicConfig.GmosSouth] = (step, ctx) =>
     val d = step.instrumentConfig
-    gmos(step, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined):
+    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosSouthSubexposure, ExposureRules.gmosSouthNodAndShuffle):
       ExposureRules.gmosSouth(_, ctx.constraints.skyBackground)
 
   given PendingExposureRules[GnirsDynamicConfig] = (step, _) =>

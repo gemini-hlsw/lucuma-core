@@ -104,7 +104,7 @@ class SecondOrderOverlapSuite extends FunSuite:
     assertEquals(gmosSouth(s.copy(instrumentConfig = d.copy(filter = GmosSouthFilter.OG515.some))), None)
 
   test("the GMOS step check reports exposure times and second order overlap"):
-    val ctx = PendingExposureRules.Context(sample[ConstraintSet])
+    val ctx = PendingExposureRules.Context(sample[ConstraintSet], none)
     val s   = north(GmosNorthGrating.R400_G5310.some, None, 700)
     assertEquals(
       StepCheck[DynamicConfig.GmosNorth].violations(s, ctx),
