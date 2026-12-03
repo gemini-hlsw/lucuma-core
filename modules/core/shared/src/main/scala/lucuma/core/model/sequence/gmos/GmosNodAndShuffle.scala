@@ -18,7 +18,8 @@ import monocle.Lens
 /**
  * GMOS nod & shuffle configuration.  In each cycle the telescope nods between
  * positions A and B while the detector shuffles the charge by `shuffleOffset`
- * rows, exposing for the step's exposure time at each position.
+ * rows.  A cycle visits B, A, A, B, a sub-exposure of half the step's exposure
+ * time at each, so it exposes for the step's exposure time at each position.
  *
  * @param posA          nod position A: its offset, whether to guide there and
  *                      whether it is on the object or on sky
@@ -63,7 +64,7 @@ final case class GmosNodAndShuffle(
    * each cycle) is `exposure`.
    */
   def exposureTime(exposure: TimeSpan): TimeSpan =
-    exposure *| BigDecimal(2L * shuffleCycles.value)
+    exposure *| BigDecimal(GmosNodAndShuffle.PositionsPerCycle.toLong * shuffleCycles.value)
 
   /**
    * Time from the start of the first cycle to the end of the last one, which
@@ -73,6 +74,16 @@ final case class GmosNodAndShuffle(
     exposureTime(exposure) +| (cycleOverhead *| shuffleCycles.value)
 
 object GmosNodAndShuffle:
+
+  private val PositionsPerCycle: Int      = 2
+  private val SubexposuresPerPosition: Int = 2
+
+  /**
+   * What the detector is asked to expose for at each visit to a nod position,
+   * given the step's exposure time.
+   */
+  def subexposureTime(exposure: TimeSpan): TimeSpan =
+    TimeSpan.unsafeFromMicroseconds(exposure.toMicroseconds / SubexposuresPerPosition)
 
   /** Longest nod that electronic offsetting can follow. */
   val MaxEOffsetNodDistance: Angle =

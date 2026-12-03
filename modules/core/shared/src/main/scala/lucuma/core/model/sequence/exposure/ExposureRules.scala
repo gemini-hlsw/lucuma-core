@@ -152,12 +152,15 @@ object ExposureRules:
   private val GmosSouthName: NonEmptyString     = nes("GMOS South")
   private val gmosSouthBase: List[ExposureRule] = gmosBaseRules(GmosSouthName)
 
+  private def gmosSubexposureRules(instrument: NonEmptyString): List[ExposureRule] =
+    gmosDetectorRules(nes(s"$instrument nod & shuffle sub-exposures, half the exposure time,"))
+
   /**
-   * GMOS North rules for the exposure at each nod position of a nod & shuffle
-   * step.  Cosmic rays limit the whole exposure instead, see
-   * `gmosNorthNodAndShuffle`.
+   * GMOS North rules for a sub-exposure of a nod & shuffle step, which is what
+   * the detector takes, see `GmosNodAndShuffle.subexposureTime`.  Cosmic rays
+   * limit the whole exposure instead, see `gmosNorthNodAndShuffle`.
    */
-  val gmosNorthNod: List[ExposureRule] = gmosDetectorRules(GmosNorthName)
+  val gmosNorthSubexposure: List[ExposureRule] = gmosSubexposureRules(GmosNorthName)
 
   /**
    * GMOS North rules for the elapsed time of a nod & shuffle step, see
@@ -165,8 +168,8 @@ object ExposureRules:
    */
   val gmosNorthNodAndShuffle: List[ExposureRule] = gmosNodAndShuffleRules(GmosNorthName)
 
-  /** As for `gmosNorthNod`. */
-  val gmosSouthNod: List[ExposureRule] = gmosDetectorRules(GmosSouthName)
+  /** As for `gmosNorthSubexposure`. */
+  val gmosSouthSubexposure: List[ExposureRule] = gmosSubexposureRules(GmosSouthName)
 
   /** As for `gmosNorthNodAndShuffle`. */
   val gmosSouthNodAndShuffle: List[ExposureRule] = gmosNodAndShuffleRules(GmosSouthName)

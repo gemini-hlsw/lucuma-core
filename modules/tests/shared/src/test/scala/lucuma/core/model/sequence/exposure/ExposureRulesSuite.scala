@@ -133,7 +133,7 @@ class ExposureRulesSuite extends FunSuite:
     Iterator.continually(a.arbitrary.sample).flatten.next()
 
   private def ctx(sb: SkyBackground): PendingExposureRules.Context =
-    PendingExposureRules.Context(sample[ConstraintSet].copy(skyBackground = sb))
+    PendingExposureRules.Context(sample[ConstraintSet].copy(skyBackground = sb), none)
 
   private def gmosNorth(
     seconds:      BigDecimal,
@@ -178,21 +178,42 @@ class ExposureRulesSuite extends FunSuite:
   private val NodAndShuffleCosmicRays =
     "Exposure times above 1200 s are not recommended for GMOS North nod & shuffle exposures, counting every cycle and its overhead, due to cosmic ray contamination."
 
-  private def nodAndShuffleViolations(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[String] =
+  private def nodAndShuffleCtx(cycles: Int): PendingExposureRules.Context =
     val nodAndShuffle = sample[GmosNodAndShuffle].copy(eOffset = GmosEOffsetting.Off, shuffleCycles = PosInt.unsafeFrom(cycles))
-    ExposureRules.check(step, ctx(SkyBackground.Dark).copy(gmosNodAndShuffle = nodAndShuffle.some)).map(_.message)
+    ctx(SkyBackground.Dark).copy(gmosNodAndShuffle = nodAndShuffle.some)
+
+  private def nodAndShuffleViolations(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[String] =
+    ExposureRules.check(step, nodAndShuffleCtx(cycles)).map(_.message)
+
+  // The times a step is checked for, in seconds.
+  private def nodAndShuffleTimes(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[BigDecimal] =
+    PendingExposureRules[DynamicConfig.GmosNorth].pendingRules(step, nodAndShuffleCtx(cycles)).map(_._1.toSeconds)
 
   test("cosmic rays limit a nod & shuffle exposure over all its cycles"):
     // 5 cycles of 2 x 60 s + 36 s = 780 s, 10 cycles = 1560 s.
     assertEquals(nodAndShuffleViolations(5, gmosNorth(60, imaging = false)), Nil)
     assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false)), List(NodAndShuffleCosmicRays))
 
-  test("a nod & shuffle dark nods and shuffles, a flat does not"):
-    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark)), List(NodAndShuffleCosmicRays))
-    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.SmartGcal(SmartGcalType.Flat), observeClass = ObserveClass.NightCal)), Nil)
+  // Each is checked for its sub-exposure (30 s) and its elapsed time (1560 s), or as it is (60 s).
+  test("science and dark steps nod and shuffle, acquisitions and flats do not"):
+    val dark        = gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark, observeClass = ObserveClass.DayCal)
+    val acquisition = gmosNorth(60, observeClass = ObserveClass.Acquisition)
+    val flat        = gmosNorth(60, imaging = false, stepConfig = StepConfig.SmartGcal(SmartGcalType.Flat), observeClass = ObserveClass.NightCal)
+    assertEquals(nodAndShuffleTimes(10, gmosNorth(60, imaging = false)), List(BigDecimal(30), BigDecimal(1560)))
+    assertEquals(nodAndShuffleTimes(10, dark), List(BigDecimal(30), BigDecimal(1560)))
+    assertEquals(nodAndShuffleTimes(10, acquisition), List(BigDecimal(60)))
+    assertEquals(nodAndShuffleTimes(10, flat), List(BigDecimal(60)))
 
-  test("the exposure at each nod position must still be whole seconds"):
-    assertEquals(nodAndShuffleViolations(1, gmosNorth(BigDecimal("1.5"), imaging = false)), List("Exposure times for GMOS North must be a whole number of seconds."))
+  test("warnings are for science alone, so a nod & shuffle dark gets none"):
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark, observeClass = ObserveClass.DayCal)), Nil)
+
+  // The detector takes half the exposure time at each visit to a nod position, in whole seconds.
+  test("a nod & shuffle exposure must be an even number of seconds, at least 2"):
+    val subject = "GMOS North nod & shuffle sub-exposures, half the exposure time,"
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(60, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(2, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(61, imaging = false)), List(s"Exposure times for $subject must be a whole number of seconds."))
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(1, imaging = false)), List(s"Exposure times for $subject must be at least 1 s.", s"Exposure times for $subject must be a whole number of seconds."))
 
   test("GMOS saturation depends on the sky background"):
     assertEquals(violations(SkyBackground.Bright, gmosNorth(457)), List(saturation("Bright", 456, false)))

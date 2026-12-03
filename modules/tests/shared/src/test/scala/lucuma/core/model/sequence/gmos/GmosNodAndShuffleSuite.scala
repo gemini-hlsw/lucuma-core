@@ -82,6 +82,9 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
     assertEquals(GmosNodAndShuffle.shuffleOffsetFromAngle(fiveArcsec, Hamamatsu.pixelSize, yBin(GmosBinning.Four)).map(_.value), 64.some)
     assertEquals(GmosNodAndShuffle.shuffleOffsetFromAngle(Angle.Angle0, Hamamatsu.pixelSize, yBin(GmosBinning.One)), none)
 
+  test("a sub-exposure is half the exposure time"):
+    assertEquals(GmosNodAndShuffle.subexposureTime(61.secTimeSpan), 30500.msTimeSpan)
+
   // OCS PlannedTimeTest: 10 cycles of 90 s at each position.
   test("each cycle exposes at both positions and adds its overhead"):
     assertEquals(nodAndShuffle().exposureTime(90.secTimeSpan), 1800.secTimeSpan)

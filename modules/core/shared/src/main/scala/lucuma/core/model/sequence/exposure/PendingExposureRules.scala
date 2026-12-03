@@ -4,6 +4,7 @@
 package lucuma.core.model.sequence.exposure
 
 import cats.syntax.all.*
+import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.ScorpioFilter
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.sequence.Step
@@ -37,7 +38,7 @@ object PendingExposureRules:
    */
   final case class Context(
     constraints:       ConstraintSet,
-    gmosNodAndShuffle: Option[GmosNodAndShuffle] = none
+    gmosNodAndShuffle: Option[GmosNodAndShuffle]
   )
 
   given PendingExposureRules[Flamingos2DynamicConfig] = (step, _) =>
@@ -52,7 +53,8 @@ object PendingExposureRules:
   // GMOS North and South differ only in their filter type and rules.  Imaging
   // exposures are science steps with neither a grating nor a focal plane unit;
   // `ExposureRules` decides which of them to check for saturation.  In a nod &
-  // shuffle observation only science and dark steps nod and shuffle.
+  // shuffle observation only science and dark steps nod and shuffle; its
+  // acquisition steps are science steps too, told apart by their class.
   private def gmos[F](
     step:               Step[?],
     ctx:                Context,
@@ -61,16 +63,17 @@ object PendingExposureRules:
     filter:             Option[F],
     hasGrating:         Boolean,
     hasFpu:             Boolean,
-    nodRules:           List[ExposureRule],
+    subexposureRules:   List[ExposureRule],
     nodAndShuffleRules: List[ExposureRule]
   )(rules: Option[ExposureRules.GmosImaging[F]] => List[ExposureRule]): List[(TimeSpan, List[ExposureRule])] =
     val isScience        = step.stepConfig === StepConfig.Science
-    val isNodAndShuffled = isScience || step.stepConfig === StepConfig.Dark
+    val isAcquisition    = step.observeClass === ObserveClass.Acquisition
+    val isNodAndShuffled = (isScience && !isAcquisition) || step.stepConfig === StepConfig.Dark
     ctx.gmosNodAndShuffle.filter(_ => isNodAndShuffled) match
       case Some(nodAndShuffle) =>
         List(
-          exposure                            -> nodRules,
-          nodAndShuffle.elapsedTime(exposure) -> nodAndShuffleRules
+          GmosNodAndShuffle.subexposureTime(exposure) -> subexposureRules,
+          nodAndShuffle.elapsedTime(exposure)         -> nodAndShuffleRules
         )
       case None                =>
         val imaging = Option.when(isScience && !hasGrating && !hasFpu):
@@ -79,12 +82,12 @@ object PendingExposureRules:
 
   given PendingExposureRules[DynamicConfig.GmosNorth] = (step, ctx) =>
     val d = step.instrumentConfig
-    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosNorthNod, ExposureRules.gmosNorthNodAndShuffle):
+    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosNorthSubexposure, ExposureRules.gmosNorthNodAndShuffle):
       ExposureRules.gmosNorth(_, ctx.constraints.skyBackground)
 
   given PendingExposureRules[DynamicConfig.GmosSouth] = (step, ctx) =>
     val d = step.instrumentConfig
-    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosSouthNod, ExposureRules.gmosSouthNodAndShuffle):
+    gmos(step, ctx, d.exposure, d.readout, d.filter, d.gratingConfig.isDefined, d.fpu.isDefined, ExposureRules.gmosSouthSubexposure, ExposureRules.gmosSouthNodAndShuffle):
       ExposureRules.gmosSouth(_, ctx.constraints.skyBackground)
 
   given PendingExposureRules[GnirsDynamicConfig] = (step, _) =>
