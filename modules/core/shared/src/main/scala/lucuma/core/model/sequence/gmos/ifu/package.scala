@@ -54,7 +54,9 @@ def northTelescopeConfigPresets(
     case GmosNorthIfuFpu.TwoSlits                                 => TwoSlitsPresets
     case GmosNorthIfuFpu.OneSlitRed | GmosNorthIfuFpu.OneSlitBlue => OneSlitPresets
 
-// Nod & shuffle takes its positions from the nod, so it allows no offsets.
+// As in OCS (`GmosOffsetIteratorRule`), a nod & shuffle sequence has no offsets of its own: every
+// step sits at the base and the telescope moves only between the two nod positions.  It dithers
+// in wavelength instead.
 private val NodAndShufflePresets: NonEmptyList[(String, NonEmptyList[TelescopeConfigSpec])] =
   NonEmptyList.one(OneSlitPresets.head)
 

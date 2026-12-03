@@ -3,17 +3,15 @@
 
 package lucuma.core.geom.gmos
 
-import cats.syntax.all.*
 import lucuma.core.enums.GmosNorthFpu
-import lucuma.core.enums.GmosNorthIfuFpu
 import lucuma.core.enums.GmosSouthFpu
-import lucuma.core.enums.GmosSouthIfuFpu
 import lucuma.core.enums.Site
 import lucuma.core.geom.*
 import lucuma.core.geom.syntax.all.*
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
+import lucuma.core.model.sequence.gmos.GmosIfuFpu
 
 /**
   * GMOS science area geometry.
@@ -124,14 +122,10 @@ trait GmosScienceAreaGeometry {
     def skyShapeAt(
       posAngle:  Angle,
       offsetPos: Offset,
-      fpu:       Either[GmosNorthIfuFpu, GmosSouthIfuFpu]
+      fpu:       GmosIfuFpu
     ): ShapeExpression =
-      fpu
-        .fold(
-          north => ifuSkyFov(north.fieldWidth, Site.GN).some,
-          south => Option.when(south.hasSkyField)(ifuSkyFov(south.fieldWidth, Site.GS))
-        )
-        .fold(ShapeExpression.empty)(_.shapeAt(offsetPos, posAngle))
+      if fpu.hasSkyField then ifuSkyFov(fpu.fieldWidth, fpu.site).shapeAt(offsetPos, posAngle)
+      else ShapeExpression.empty
 
   object longSlitMode:
     def shapeAt(
