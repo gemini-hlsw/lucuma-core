@@ -54,12 +54,18 @@ def northTelescopeConfigPresets(
     case GmosNorthIfuFpu.TwoSlits                                 => TwoSlitsPresets
     case GmosNorthIfuFpu.OneSlitRed | GmosNorthIfuFpu.OneSlitBlue => OneSlitPresets
 
+// Nod & shuffle takes its positions from the nod, so it allows no offsets.
+private val NodAndShufflePresets: NonEmptyList[(String, NonEmptyList[TelescopeConfigSpec])] =
+  NonEmptyList.one(OneSlitPresets.head)
+
 def southTelescopeConfigPresets(
   fpu: GmosSouthIfuFpu
 ): NonEmptyList[(String, NonEmptyList[TelescopeConfigSpec])] =
   fpu match
-    case GmosSouthIfuFpu.TwoSlits                                 => TwoSlitsPresets
-    case GmosSouthIfuFpu.OneSlitRed | GmosSouthIfuFpu.OneSlitBlue => OneSlitPresets
+    case GmosSouthIfuFpu.TwoSlits                                         => TwoSlitsPresets
+    case GmosSouthIfuFpu.OneSlitRed | GmosSouthIfuFpu.OneSlitBlue         => OneSlitPresets
+    case GmosSouthIfuFpu.NsTwoSlits | GmosSouthIfuFpu.NsOneSlitRed |
+         GmosSouthIfuFpu.NsOneSlitBlue                                    => NodAndShufflePresets
 
 /** The value observing modes are created with: a single guided position on target. */
 val DefaultTelescopeConfigs: NonEmptyList[TelescopeConfigSpec] =
