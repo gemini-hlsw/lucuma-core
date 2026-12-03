@@ -30,6 +30,7 @@ import java.nio.file.Paths
 import scala.util.control.NonFatal
 import lucuma.core.math.Angle
 import itac.operation.Duplicates
+import itac.operation.Modes
 
 object Main extends CommandIOApp(
   name    = "itac",
@@ -243,11 +244,11 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Scheduling report."
   //   )((siteConfig, rolloverReport).mapN(Scheduling[IO](QueueEngine, _, _)))
 
-  // lazy val blueprints: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "blueprints",
-  //     header = "Blueprints report."
-  //   )((siteConfig, rolloverReport).mapN((sc, rr) => Blueprints[IO](QueueEngine, sc, rr)))
+  lazy val modes: Command[Operation[IO]] =
+    Command(
+      name   = "modes",
+      header = "Observing modes report."
+    )(Modes[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile)).pure[Opts])
 
   // lazy val gn: Opts[Site.GN.type] = Opts.flag(
   //   short = "n",
@@ -408,7 +409,7 @@ trait MainOpts { this: CommandIOApp =>
       // export,
       // splits,
       // scheduling,
-      // blueprints,
+      modes,
       // chartData,
       staffEmailSpreadsheet,
       ngoSpreadsheet,
