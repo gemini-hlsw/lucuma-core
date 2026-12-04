@@ -276,7 +276,7 @@ jobs:
           exit 1
 
       - name: Submit Dependencies
-        uses: scalacenter/sbt-dependency-submission@v2
+        uses: scalacenter/sbt-dependency-submission@v3
         with:
           modules-ignore: lucuma-benchmarks_3 lucuma-horizons-tests_3 rootjs_3 lucuma-catalog-tests_sjs1_3 lucuma-horizons-tests_sjs1_3 lucuma-catalog-tests_3 lucuma-core-tests_sjs1_3 rootjvm_3 rootnative_3 lucuma-benchmarks-js_sjs1_3 npm_sjs1_3 lucuma-core-tests-wasm_sjs1_3 lucuma-core-tests_3
           configs-ignore: test scala-tool scala-doc-tool test-internal
