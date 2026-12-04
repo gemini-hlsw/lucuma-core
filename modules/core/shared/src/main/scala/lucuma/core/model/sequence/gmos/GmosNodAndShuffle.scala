@@ -7,8 +7,8 @@ import cats.Eq
 import cats.syntax.all.*
 import eu.timepit.refined.cats.*
 import eu.timepit.refined.types.numeric.PosInt
-import lucuma.core.enums.GmosEOffsetting
 import lucuma.core.enums.GmosYBinning
+import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
 import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.util.TimeSpan
@@ -28,11 +28,11 @@ import monocle.Lens
  * @param shuffleCycles number of nod cycles in an exposure
  */
 final case class GmosNodAndShuffle(
-  posA:          TelescopeConfig,
-  posB:          TelescopeConfig,
-  eOffset:       GmosEOffsetting,
-  shuffleOffset: PosInt,
-  shuffleCycles: PosInt
+  posA:                    TelescopeConfig,
+  posB:                    TelescopeConfig,
+  useElectronicOffsetting: UseElectronicOffsetting,
+  shuffleOffset:           PosInt,
+  shuffleCycles:           PosInt
 ):
 
   def nodDistance: Angle =
@@ -42,8 +42,8 @@ final case class GmosNodAndShuffle(
    * Whether the nod is short enough for electronic offsetting, regardless of
    * whether it is requested.
    */
-  def allowsEOffsetting: Boolean =
-    nodDistance.toMicroarcseconds <= GmosNodAndShuffle.MaxEOffsetNodDistance.toMicroarcseconds
+  def allowsElectronicOffsetting: Boolean =
+    nodDistance.toMicroarcseconds <= GmosNodAndShuffle.MaxElectronicOffsetNodDistance.toMicroarcseconds
 
   /** The shuffle distance on sky for a detector with the given pixel size. */
   def shuffleAngle(pixelSize: Angle): Angle =
@@ -55,9 +55,7 @@ final case class GmosNodAndShuffle(
 
   /** Overhead of each cycle, on top of its exposures. */
   def cycleOverhead: TimeSpan =
-    eOffset match
-      case GmosEOffsetting.On  => NodAndShuffleEOffsetCycleOverhead
-      case GmosEOffsetting.Off => NodAndShuffleCycleOverhead
+    useElectronicOffsetting.fold(NodAndShuffleElectronicOffsetCycleOverhead, NodAndShuffleCycleOverhead)
 
   /**
    * Open shutter time of a step whose exposure time (at each nod position, in
@@ -86,7 +84,7 @@ object GmosNodAndShuffle:
     TimeSpan.unsafeFromMicroseconds(exposure.toMicroseconds / SubexposuresPerPosition)
 
   /** Longest nod that electronic offsetting can follow. */
-  val MaxEOffsetNodDistance: Angle =
+  val MaxElectronicOffsetNodDistance: Angle =
     Angle.fromMicroarcseconds(2_000_000L)
 
   /**
@@ -101,7 +99,7 @@ object GmosNodAndShuffle:
     Option.when(rows > 0 && binned <= Int.MaxValue)(binned.toInt).flatMap(PosInt.from(_).toOption)
 
   given Eq[GmosNodAndShuffle] =
-    Eq.by(x => (x.posA, x.posB, x.eOffset, x.shuffleOffset, x.shuffleCycles))
+    Eq.by(x => (x.posA, x.posB, x.useElectronicOffsetting, x.shuffleOffset, x.shuffleCycles))
 
   /** @group Optics */
   val posA: Lens[GmosNodAndShuffle, TelescopeConfig] =
@@ -112,8 +110,8 @@ object GmosNodAndShuffle:
     Focus[GmosNodAndShuffle](_.posB)
 
   /** @group Optics */
-  val eOffset: Lens[GmosNodAndShuffle, GmosEOffsetting] =
-    Focus[GmosNodAndShuffle](_.eOffset)
+  val useElectronicOffsetting: Lens[GmosNodAndShuffle, UseElectronicOffsetting] =
+    Focus[GmosNodAndShuffle](_.useElectronicOffsetting)
 
   /** @group Optics */
   val shuffleOffset: Lens[GmosNodAndShuffle, PosInt] =
