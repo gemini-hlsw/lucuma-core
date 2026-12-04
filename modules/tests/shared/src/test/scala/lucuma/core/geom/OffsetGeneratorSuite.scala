@@ -69,7 +69,7 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
         row(20_000_000)(30_000_000, 23_333_334, 16_666_667, 10_000_000) ++
         row(10_000_000)(30_000_000, 23_333_334, 16_666_667, 10_000_000)
       )
-    
+
   test("uniform respects the aspect ratio (2:1) (18)"):
     OffsetGenerator.Uniform(offset(10_000_000L, 10_000_000L), offset(30_000_000L, 20_000_000L)).generate[IO](18.refined).map: offsets =>
       assertEquals(
@@ -143,22 +143,6 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
     g.generate[IO](4.refined).map: offsets =>
       assertEquals(offsets.toList, g.positions.toList.take(4))
 
-  // test("grid generates correct number of offsets"):
-  //   OffsetGenerator.Grid(4.refined, 1.arcsec, 2.arcsec).generate[IO](3.refined).map: offsets =>
-  //     assertEquals(offsets.length, 12) // 3 * 4
-
-  // test("grid generates symmetric pattern around center"):
-  //   OffsetGenerator.Grid(3.refined, 1.arcsec, 1.arcsec).generate[IO](3.refined).map: offsets =>
-  //     assertEquals(offsets.length, 9)
-  //     assert(offsets.toList.contains(Offset.Zero))
-  //     val centerIndex = offsets.toList.indexOf(Offset.Zero)
-  //     assert(centerIndex >= 0)
-
-  // test("grid handles single point"):
-  //   OffsetGenerator.Grid(1.refined, 1.arcsec, 1.arcsec).generate[IO](1.refined).map: offsets =>
-  //     assertEquals(offsets.length, 1)
-  //     assertEquals(offsets.head, Offset.Zero)
-
   // Test random generation
   test("random generates correct number of offsets"):
     for
@@ -202,32 +186,3 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
       assertEquals(offsets.length, 1)
       val distance = offsets.head.distance(Offset.Zero)
       assert(distance.toSignedDoubleRadians < 0.001)
-
-  // test("negative step sizes work"):
-  //   val offsets = OffsetGenerator.Grid(2.refined, -1.arcsec, -1.arcsec).generate[IO](2.refined)
-  //   assertEquals(offsets.length, 4)
-
-  // test("gridP generates P components"):
-  //   val components = OffsetGenerator.gridP(5.refined, 1.arcsec)
-  //   assertEquals(components.length, 5)
-  //   // P components should be symmetric around center
-  //   val pValues = components.toList.map(_.toAngle.toSignedDoubleRadians).sorted
-  //   assertEquals(pValues.length, 5)
-
-  // test("gridQ generates Q components"):
-  //   val components = OffsetGenerator.gridQ(3.refined, 2.arcsec)
-  //   assertEquals(components.length, 3)
-  //   // Should have center
-  //   assert(components.toList.contains(Offset.Q.Zero))
-
-  // test("randomP generates P components"):
-  //   for
-  //     given Random[IO] <- Random.scalaUtilRandomSeedInt[IO](42)
-  //     components       <- OffsetGenerator.randomP[IO](10.refined, 5.arcsec)
-  //   yield assertEquals(components.length, 10)
-
-  // test("randomQ generates Q components"):
-  //   for
-  //     given Random[IO] <- Random.scalaUtilRandomSeedInt[IO](42)
-  //     components       <- OffsetGenerator.randomQ[IO](8.refined, 4.arcsec)
-  //   yield assertEquals(components.length, 8)

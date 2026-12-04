@@ -171,7 +171,7 @@ object OffsetGenerator {
     stepQ:         Angle,
     center:        Offset  = Offset.Zero,
     includeCenter: Boolean = false
-  ) extends OffsetGenerator derives Eq {
+  ) extends OffsetGenerator derives Eq:
 
     lazy val positions: NonEmptyList[Offset] = {
       // Whole microarcseconds so neighbours differ by exactly one step.
@@ -191,9 +191,8 @@ object OffsetGenerator {
       NonEmptyList.fromListUnsafe(
         LazyList.continually(positions.toList).flatten.take(count.value).toList
       ).pure[F]
-  }
 
-  object FixedGrid {
+  object FixedGrid:
     // (column, row) cells; column 0 is the largest p, row 0 the largest q.
     private def ring(shape: FixedGridShape): List[(Int, Int)] =
       shape match
@@ -207,7 +206,6 @@ object OffsetGenerator {
     val stepQ: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepQ)
     val center: Lens[FixedGrid, Offset]         = GenLens[FixedGrid](_.center)
     val includeCenter: Lens[FixedGrid, Boolean] = GenLens[FixedGrid](_.includeCenter)
-  }
 
   val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
   val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
@@ -231,16 +229,16 @@ object OffsetGenerator {
 
   val center: Optional[OffsetGenerator, Offset] =
     Optional.apply[OffsetGenerator, Offset] {
-      case Random(_, c) => c.some
-      case Spiral(_, c) => c.some
-      case g: FixedGrid => g.center.some
-      case _            => none
+      case Random(center = c)    => c.some
+      case Spiral(center = c)    => c.some
+      case FixedGrid(center = c) => c.some
+      case _                     => none
     } { c => o =>
       o match
-        case Random(s, _) => Random(s, c)
-        case Spiral(s, _) => Spiral(s, c)
-        case g: FixedGrid => g.copy(center = c)
-        case i            => i
+        case Random(s, _)                 => Random(s, c)
+        case Spiral(s, _)                 => Spiral(s, c)
+        case g @ FixedGrid(_, _, _, _, _) => g.copy(center = c)
+        case i                            => i
     }
 
   given Eq[OffsetGenerator] with
@@ -253,68 +251,3 @@ object OffsetGenerator {
         case _                                      => false
 
 }
-
-// Intentionally left commented out code in case we decide to use it.
-// /**
-//  * Based on the Python offset-generator script.
-//  */
-// object OffsetGenerator:
-//   /**
-//    * Generates a 1D grid pattern of P components.
-//    */
-//   def gridP(num: PosInt, step: Angle, center: Offset.P = Offset.P.Zero): NonEmptyList[Offset.P] =
-//     val start = -(num.value - 1) / 2.0
-
-//     val components =
-//       (0 until num.value).map: i =>
-//         val pOffset = step * (start + i)
-//         center + Offset.P(pOffset)
-
-//     NonEmptyList.fromListUnsafe(components.toList)
-
-//   /**
-//    * Generates a 1D grid pattern of Q components.
-//    */
-//   def gridQ(num: PosInt, step: Angle, center: Offset.Q = Offset.Q.Zero): NonEmptyList[Offset.Q] =
-//     val start = (num.value - 1) / 2.0
-
-//     val components =
-//       (0 until num.value).map: i =>
-//         val qOffset = step * (start - i)
-//         center + Offset.Q(qOffset)
-
-//     NonEmptyList.fromListUnsafe(components.toList)
-
-//   private def withJitter[F[_]: {Monad, CatsRandom as R}, T](
-//     gridPoints: NonEmptyList[T],
-//     jitterScale: Angle,
-//     jitterFn: (T, Angle) => T
-//   ): F[NonEmptyList[T]] =
-//     gridPoints.traverse: point =>
-//       R.nextDouble.map(x => jitterFn(point, jitterScale * (2.0 * x - 1.0)))
-
-//   /**
-//    * Generates a 1D random pattern of P components.
-//    */
-//   def randomP[F[_]: {Monad, CatsRandom as R}](num: PosInt, size: Angle, center: Offset.P = Offset.P.Zero): F[NonEmptyList[Offset.P]] =
-//     val step = size * (1.0 / num.value.toDouble)
-//     val jitterScale = step * 0.5
-//     val gridPoints = gridP(num, step, center)
-
-//     for
-//       randomizedPoints <- withJitter(gridPoints, jitterScale, _ + Offset.P(_))
-//       shuffled         <- R.shuffleList(randomizedPoints.toList)
-//     yield NonEmptyList.fromListUnsafe(shuffled)
-
-//   /**
-//    * Generates a 1D random pattern of Q components.
-//    */
-//   def randomQ[F[_]: {Monad, CatsRandom as R}](num: PosInt, size: Angle, center: Offset.Q = Offset.Q.Zero): F[NonEmptyList[Offset.Q]] =
-//     val step = size * (1.0 / num.value.toDouble)
-//     val jitterScale = step * 0.5
-//     val gridPoints = gridQ(num, step, center)
-
-//     for
-//       randomizedPoints <- withJitter(gridPoints, jitterScale, _ + Offset.Q(_))
-//       shuffled         <- R.shuffleList(randomizedPoints.toList)
-//     yield NonEmptyList.fromListUnsafe(shuffled)
