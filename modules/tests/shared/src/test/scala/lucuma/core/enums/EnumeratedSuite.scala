@@ -35,6 +35,10 @@ class EnumeratedSuite extends DisciplineSuite {
   checkEnumLaws[GroupConstraintViolationCode]
   checkEnumLaws[GroupStandingStatus]
 
+  checkEnumLaws[GnirsFieldShape]
+  checkEnumLaws[GnirsImagingOffsetPreset]
+  checkEnumLaws[Flamingos2ImagingOffsetPreset]
+
   // Derivation
   checkEnumLaws[Theme]
 

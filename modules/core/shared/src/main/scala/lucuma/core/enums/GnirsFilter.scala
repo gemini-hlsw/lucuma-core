@@ -53,6 +53,12 @@ enum GnirsFilter(
   case J extends              GnirsFilter("J",              "J",         "J: 1.25µm",           1_250_000.pm.some, none,                                (1_170_000, 1_340_000).pmRange.some, FilterType.BroadBand)     // Imaging bandpass: 1.17-1.34µm (Δλ = 170nm)
   case K extends              GnirsFilter("K",              "K",         "K: 2.20µm",           2_200_000.pm.some, none,                                (2_030_000, 2_370_000).pmRange.some, FilterType.BroadBand)     // Imaging bandpass: 2.03-2.37µm (Δλ = 340nm)
 
+  /** The MK filters are small and only cover the inner circular region of the imaging field. */
+  def fieldShape: GnirsFieldShape =
+    this match
+      case Y | J | K => GnirsFieldShape.Circular
+      case _         => GnirsFieldShape.Keyhole
+
   def centralWavelength: Wavelength =
     // The only case the filter optimalWavelength is none is for XD, where we fix to 1.65um.
     optimalWavelength.getOrElse(Wavelength.unsafeFromIntPicometers(1_650_000))
