@@ -3,7 +3,9 @@
 
 package lucuma.core.geom.gnirs
 
+import cats.syntax.eq.*
 import lucuma.core.enums.GnirsCamera
+import lucuma.core.enums.GnirsFieldShape
 import lucuma.core.enums.GnirsFilter
 import lucuma.core.enums.GnirsFpuIfu
 import lucuma.core.enums.GnirsFpuOther
@@ -42,9 +44,7 @@ trait GnirsScienceAreaGeometry:
   // Y-MK, J-MK and K-MK filters see the smaller, round unvignetted field; every other
   // imaging filter (order-blocking, narrow-band, H-MK) sees the full keyhole.
   def isRoundImagingFilter(filter: GnirsFilter): Boolean =
-    filter match
-      case GnirsFilter.Y | GnirsFilter.J | GnirsFilter.K => true
-      case _                                             => false
+    filter.fieldShape === GnirsFieldShape.Circular
 
   private def offP(pArcsec: Double): Offset =
     Offset.signedMicroarcseconds.reverseGet(((pArcsec * 1e6).round, 0L))
