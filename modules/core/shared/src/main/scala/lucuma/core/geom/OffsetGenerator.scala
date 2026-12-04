@@ -14,6 +14,7 @@ import cats.syntax.flatMap.*
 import cats.syntax.functor.*
 import cats.syntax.option.*
 import eu.timepit.refined.types.numeric.PosInt
+import lucuma.core.enums.FixedGridShape
 import lucuma.core.geom.OffsetGenerator as OffsetGeneratorImpl
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -158,10 +159,61 @@ object OffsetGenerator {
     val cornerB: Lens[Uniform, Offset] = GenLens[Uniform](_.cornerB)
   }
 
-  val random: Prism[OffsetGenerator, Random] = GenPrism[OffsetGenerator, Random]
-  val spiral: Prism[OffsetGenerator, Spiral] = GenPrism[OffsetGenerator, Spiral]
-  val uniform: Prism[OffsetGenerator, Uniform]   = GenPrism[OffsetGenerator, Uniform]
-  
+  /**
+   * A fixed 2×2 or 3×3 grid of positions spaced by `stepP` and `stepQ` around
+   * `center`. The center comes first when `includeCenter` is set, then the
+   * outer ring clockwise on the sky plot from the largest p and q corner, so
+   * every move, including the wrap, is a single step.
+   */
+  case class FixedGrid(
+    shape:         FixedGridShape,
+    stepP:         Angle,
+    stepQ:         Angle,
+    center:        Offset  = Offset.Zero,
+    includeCenter: Boolean = false
+  ) extends OffsetGenerator derives Eq {
+
+    lazy val positions: NonEmptyList[Offset] = {
+      // Whole microarcseconds so neighbours differ by exactly one step.
+      val dp = Angle.signedMicroarcseconds.get(stepP)
+      val dq = Angle.signedMicroarcseconds.get(stepQ)
+      val p0 = dp * (shape.size - 1) / 2
+      val q0 = dq * (shape.size - 1) / 2
+
+      val ring =
+        FixedGrid.ring(shape).map: (c, r) =>
+          center + Offset.signedMicroarcseconds.reverseGet((p0 - dp * c, q0 - dq * r))
+
+      if includeCenter then NonEmptyList(center, ring) else NonEmptyList.fromListUnsafe(ring)
+    }
+
+    def generate[F[_]: {Monad, CatsRandom}](count: PosInt): F[NonEmptyList[Offset]] =
+      NonEmptyList.fromListUnsafe(
+        LazyList.continually(positions.toList).flatten.take(count.value).toList
+      ).pure[F]
+  }
+
+  object FixedGrid {
+    // (column, row) cells; column 0 is the largest p, row 0 the largest q.
+    private def ring(shape: FixedGridShape): List[(Int, Int)] =
+      shape match
+        case FixedGridShape.TwoByTwo     =>
+          List((0, 0), (1, 0), (1, 1), (0, 1))
+        case FixedGridShape.ThreeByThree =>
+          List((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+
+    val shape: Lens[FixedGrid, FixedGridShape]  = GenLens[FixedGrid](_.shape)
+    val stepP: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepP)
+    val stepQ: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepQ)
+    val center: Lens[FixedGrid, Offset]         = GenLens[FixedGrid](_.center)
+    val includeCenter: Lens[FixedGrid, Boolean] = GenLens[FixedGrid](_.includeCenter)
+  }
+
+  val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
+  val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
+  val uniform: Prism[OffsetGenerator, Uniform]     = GenPrism[OffsetGenerator, Uniform]
+  val fixedGrid: Prism[OffsetGenerator, FixedGrid] = GenPrism[OffsetGenerator, FixedGrid]
+
   val cornerA: Optional[OffsetGenerator, Offset] = uniform.andThen(Uniform.cornerA)
   val cornerB: Optional[OffsetGenerator, Offset] = uniform.andThen(Uniform.cornerB)
 
@@ -181,11 +233,13 @@ object OffsetGenerator {
     Optional.apply[OffsetGenerator, Offset] {
       case Random(_, c) => c.some
       case Spiral(_, c) => c.some
+      case g: FixedGrid => g.center.some
       case _            => none
     } { c => o =>
       o match
         case Random(s, _) => Random(s, c)
         case Spiral(s, _) => Spiral(s, c)
+        case g: FixedGrid => g.copy(center = c)
         case i            => i
     }
 
@@ -195,6 +249,7 @@ object OffsetGenerator {
         case (a @ Random(_, _),  b @ Random(_, _))  => a === b
         case (a @ Spiral(_, _),  b @ Spiral(_, _))  => a === b
         case (a @ Uniform(_, _), b @ Uniform(_, _)) => a === b
+        case (a: FixedGrid, b: FixedGrid)           => a === b
         case _                                      => false
 
 }
