@@ -18,6 +18,15 @@ ThisBuild / scalacOptions += "-Xmax-inlines:64"
 
 ThisBuild / Test / testOptions += Tests.Argument(TestFrameworks.MUnit, "--log=debug")
 
+// sbt-typelevel still emits `status-success`, which Mergify retires on 2027-02-24.
+ThisBuild / mergifySuccessConditions ~= (_.map {
+  case org.typelevel.sbt.mergify.MergifyCondition.Custom(c) =>
+    org.typelevel.sbt.mergify.MergifyCondition.Custom(
+      c.replace("status-success=", "check-success=")
+    )
+  case other                                                => other
+})
+
 lazy val catsVersion                = "2.13.0"
 lazy val catsCollctionsVersion      = "0.9.10"
 lazy val catsEffectVersion          = "3.7.1"
