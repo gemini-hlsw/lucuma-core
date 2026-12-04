@@ -10,29 +10,29 @@ import lucuma.core.enums.*
 import lucuma.core.math.arb.ArbRefined
 import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.model.sequence.arb.ArbTelescopeConfig
-import lucuma.core.util.arb.ArbEnumerated
+import lucuma.core.util.arb.ArbNewType
 import org.scalacheck.*
 import org.scalacheck.Arbitrary
 import org.scalacheck.Arbitrary.arbitrary
 
 trait ArbGmosNodAndShuffle {
   import ArbTelescopeConfig.given
-  import ArbEnumerated.given
+  import ArbNewType.given
   import ArbRefined.given
 
   given Arbitrary[GmosNodAndShuffle] = Arbitrary(
     for {
-      posA          <- arbitrary[TelescopeConfig]
-      posB          <- arbitrary[TelescopeConfig]
-      eOffset       <- arbitrary[GmosEOffsetting]
-      shuffleOffset <- arbitrary[PosInt]
-      shuffleCycles <- arbitrary[PosInt]
-    } yield GmosNodAndShuffle(posA, posB, eOffset, shuffleOffset, shuffleCycles)
+      posA                    <- arbitrary[TelescopeConfig]
+      posB                    <- arbitrary[TelescopeConfig]
+      useElectronicOffsetting <- arbitrary[UseElectronicOffsetting]
+      shuffleOffset           <- arbitrary[PosInt]
+      shuffleCycles           <- arbitrary[PosInt]
+    } yield GmosNodAndShuffle(posA, posB, useElectronicOffsetting, shuffleOffset, shuffleCycles)
   )
 
   given Cogen[GmosNodAndShuffle] =
-    Cogen[(TelescopeConfig, TelescopeConfig, GmosEOffsetting, PosInt, PosInt)].contramap(g =>
-      (g.posA, g.posB, g.eOffset, g.shuffleOffset, g.shuffleCycles)
+    Cogen[(TelescopeConfig, TelescopeConfig, UseElectronicOffsetting, PosInt, PosInt)].contramap(g =>
+      (g.posA, g.posB, g.useElectronicOffsetting, g.shuffleOffset, g.shuffleCycles)
     )
 }
 

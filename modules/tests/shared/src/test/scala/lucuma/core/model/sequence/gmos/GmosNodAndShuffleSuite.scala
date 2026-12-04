@@ -9,11 +9,11 @@ import eu.timepit.refined.cats.*
 import eu.timepit.refined.scalacheck.numeric.*
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GmosBinning
-import lucuma.core.enums.GmosEOffsetting
 import lucuma.core.enums.GmosNorthDetector
 import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.OffsetPurpose
 import lucuma.core.enums.StepGuideState
+import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.arb.ArbRefined
@@ -22,22 +22,22 @@ import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.model.sequence.arb.ArbTelescopeConfig
 import lucuma.core.model.sequence.gmos.arb.*
 import lucuma.core.syntax.timespan.*
-import lucuma.core.util.arb.ArbEnumerated
+import lucuma.core.util.arb.ArbNewType
 import monocle.law.discipline.*
 import munit.*
 
 final class GmosNodAndShuffleSuite extends DisciplineSuite:
-  import ArbEnumerated.given
+  import ArbNewType.given
   import ArbTelescopeConfig.given
   import ArbGmosNodAndShuffle.given
   import ArbRefined.given
 
-  checkAll("Eq[GmosNodAndShuffle]",           EqTests[GmosNodAndShuffle].eqv)
-  checkAll("GmosNodAndShuffle.posA",          LensTests(GmosNodAndShuffle.posA))
-  checkAll("GmosNodAndShuffle.posB",          LensTests(GmosNodAndShuffle.posB))
-  checkAll("GmosNodAndShuffle.eOffset",       LensTests(GmosNodAndShuffle.eOffset))
-  checkAll("GmosNodAndShuffle.shuffleOffset", LensTests(GmosNodAndShuffle.shuffleOffset))
-  checkAll("GmosNodAndShuffle.shuffleCycles", LensTests(GmosNodAndShuffle.shuffleCycles))
+  checkAll("Eq[GmosNodAndShuffle]",                     EqTests[GmosNodAndShuffle].eqv)
+  checkAll("GmosNodAndShuffle.posA",                    LensTests(GmosNodAndShuffle.posA))
+  checkAll("GmosNodAndShuffle.posB",                    LensTests(GmosNodAndShuffle.posB))
+  checkAll("GmosNodAndShuffle.useElectronicOffsetting", LensTests(GmosNodAndShuffle.useElectronicOffsetting))
+  checkAll("GmosNodAndShuffle.shuffleOffset",           LensTests(GmosNodAndShuffle.shuffleOffset))
+  checkAll("GmosNodAndShuffle.shuffleCycles",           LensTests(GmosNodAndShuffle.shuffleCycles))
 
   private val Hamamatsu: GmosNorthDetector =
     GmosNorthDetector.Hamamatsu
@@ -46,12 +46,12 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
     TelescopeConfig(Offset(0.arcsec.p, q.arcsec.q), purpose.defaultGuiding, purpose)
 
   private def nodAndShuffle(
-    q:       Int             = 2,
-    eOffset: GmosEOffsetting = GmosEOffsetting.Off,
-    rows:    Int             = Hamamatsu.shuffleOffset.value.value,
-    cycles:  Int             = 10
+    q:                       Int                     = 2,
+    useElectronicOffsetting: UseElectronicOffsetting = UseElectronicOffsetting.False,
+    rows:                    Int                     = Hamamatsu.shuffleOffset.value.value,
+    cycles:                  Int                     = 10
   ): GmosNodAndShuffle =
-    GmosNodAndShuffle(position(0), position(q), eOffset, PosInt.unsafeFrom(rows), PosInt.unsafeFrom(cycles))
+    GmosNodAndShuffle(position(0), position(q), useElectronicOffsetting, PosInt.unsafeFrom(rows), PosInt.unsafeFrom(cycles))
 
   private def yBin(binning: GmosBinning): GmosYBinning =
     GmosYBinning(binning)
@@ -62,8 +62,8 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
     assertEquals(GmosNodAndShuffle.posB.replace(sky)(nodAndShuffle()).posB, sky)
 
   test("electronic offsetting follows nods of up to 2 arcsec"):
-    assert(nodAndShuffle(q = 2).allowsEOffsetting)
-    assert(!nodAndShuffle(q = 3).allowsEOffsetting)
+    assert(nodAndShuffle(q = 2).allowsElectronicOffsetting)
+    assert(!nodAndShuffle(q = 3).allowsElectronicOffsetting)
 
   test("the detector default shuffle is valid for every Y binning"):
     GmosBinning.values.foreach: b =>
@@ -89,4 +89,4 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
   test("each cycle exposes at both positions and adds its overhead"):
     assertEquals(nodAndShuffle().exposureTime(90.secTimeSpan), 1800.secTimeSpan)
     assertEquals(nodAndShuffle().elapsedTime(90.secTimeSpan), 2160.secTimeSpan)
-    assertEquals(nodAndShuffle(eOffset = GmosEOffsetting.On).elapsedTime(90.secTimeSpan), 2032.secTimeSpan)
+    assertEquals(nodAndShuffle(useElectronicOffsetting = UseElectronicOffsetting.True).elapsedTime(90.secTimeSpan), 2032.secTimeSpan)

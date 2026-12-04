@@ -9,7 +9,6 @@ import eu.timepit.refined.types.string.NonEmptyString
 import lucuma.core.enums.Flamingos2ReadMode
 import lucuma.core.enums.GmosAmpGain
 import lucuma.core.enums.GmosBinning
-import lucuma.core.enums.GmosEOffsetting
 import lucuma.core.enums.GmosNorthFilter
 import lucuma.core.enums.GmosSouthFilter
 import lucuma.core.enums.GmosXBinning
@@ -19,6 +18,7 @@ import lucuma.core.enums.ObservationValidationCode
 import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.SmartGcalType
+import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.arb.ArbConstraintSet.given
 import lucuma.core.model.sequence.Step
@@ -179,7 +179,7 @@ class ExposureRulesSuite extends FunSuite:
     "Exposure times above 1200 s are not recommended for GMOS North nod & shuffle exposures, counting every cycle and its overhead, due to cosmic ray contamination."
 
   private def nodAndShuffleCtx(cycles: Int): PendingExposureRules.Context =
-    val nodAndShuffle = sample[GmosNodAndShuffle].copy(eOffset = GmosEOffsetting.Off, shuffleCycles = PosInt.unsafeFrom(cycles))
+    val nodAndShuffle = sample[GmosNodAndShuffle].copy(useElectronicOffsetting = UseElectronicOffsetting.False, shuffleCycles = PosInt.unsafeFrom(cycles))
     ctx(SkyBackground.Dark).copy(gmosNodAndShuffle = nodAndShuffle.some)
 
   private def nodAndShuffleViolations(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[String] =
