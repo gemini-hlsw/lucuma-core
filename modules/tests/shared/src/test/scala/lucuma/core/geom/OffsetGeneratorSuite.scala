@@ -132,6 +132,11 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
         List(Offset.Zero, arcsec(1, 1), arcsec(-1, 1), arcsec(-1, -1), arcsec(1, -1))
       )
 
+  test("fixed grid ignores the sign of the steps"):
+    val pos = fixedGrid(FixedGridShape.ThreeByThree, 15, Offset.Zero)
+    val neg = OffsetGenerator.FixedGrid(FixedGridShape.ThreeByThree, -(15.arcsec), -(15.arcsec))
+    assertEquals(neg.positions, pos.positions)
+
   test("fixed grid wraps when count exceeds the grid"):
     val g = fixedGrid(FixedGridShape.TwoByTwo, 2, Offset.Zero, includeCenter = true)
     g.generate[IO](12.refined).map: offsets =>

@@ -163,7 +163,9 @@ object OffsetGenerator {
    * A fixed 2×2 or 3×3 grid of positions spaced by `stepP` and `stepQ` around
    * `center`. The center comes first when `includeCenter` is set, then the
    * outer ring clockwise on the sky plot from the largest p and q corner, so
-   * every move, including the wrap, is a single step.
+   * every move, including the wrap, is a single step. Steps are used as
+   * magnitudes. On a 2×2 an odd number of microarcseconds in a step leaves the
+   * grid half a microarcsecond off `center`.
    */
   case class FixedGrid(
     shape:         FixedGridShape,
@@ -175,8 +177,8 @@ object OffsetGenerator {
 
     lazy val positions: NonEmptyList[Offset] = {
       // Whole microarcseconds so neighbours differ by exactly one step.
-      val dp = Angle.signedMicroarcseconds.get(stepP)
-      val dq = Angle.signedMicroarcseconds.get(stepQ)
+      val dp = Angle.signedMicroarcseconds.get(stepP).abs
+      val dq = Angle.signedMicroarcseconds.get(stepQ).abs
       val p0 = dp * (shape.size - 1) / 2
       val q0 = dq * (shape.size - 1) / 2
 
