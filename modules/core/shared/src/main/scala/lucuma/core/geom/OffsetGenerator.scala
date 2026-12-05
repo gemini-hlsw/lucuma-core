@@ -14,6 +14,7 @@ import cats.syntax.flatMap.*
 import cats.syntax.functor.*
 import cats.syntax.option.*
 import eu.timepit.refined.types.numeric.PosInt
+import lucuma.core.enums.FixedGridShape
 import lucuma.core.geom.OffsetGenerator as OffsetGeneratorImpl
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -158,10 +159,61 @@ object OffsetGenerator {
     val cornerB: Lens[Uniform, Offset] = GenLens[Uniform](_.cornerB)
   }
 
-  val random: Prism[OffsetGenerator, Random] = GenPrism[OffsetGenerator, Random]
-  val spiral: Prism[OffsetGenerator, Spiral] = GenPrism[OffsetGenerator, Spiral]
-  val uniform: Prism[OffsetGenerator, Uniform]   = GenPrism[OffsetGenerator, Uniform]
-  
+  /**
+   * A fixed 2×2 or 3×3 grid of positions spaced by `stepP` and `stepQ` around
+   * `center`. The center comes first when `includeCenter` is set, then the
+   * outer ring clockwise on the sky plot from the largest p and q corner, so
+   * every move, including the wrap, is a single step. Steps are used as
+   * magnitudes. On a 2×2 an odd number of microarcseconds in a step leaves the
+   * grid half a microarcsecond off `center`.
+   */
+  case class FixedGrid(
+    shape:         FixedGridShape,
+    stepP:         Angle,
+    stepQ:         Angle,
+    center:        Offset  = Offset.Zero,
+    includeCenter: Boolean = false
+  ) extends OffsetGenerator derives Eq:
+
+    lazy val positions: NonEmptyList[Offset] = {
+      // Whole microarcseconds so neighbours differ by exactly one step.
+      val dp = Angle.signedMicroarcseconds.get(stepP).abs
+      val dq = Angle.signedMicroarcseconds.get(stepQ).abs
+      val p0 = dp * (shape.size - 1) / 2
+      val q0 = dq * (shape.size - 1) / 2
+
+      val ring =
+        FixedGrid.ring(shape).map: (c, r) =>
+          center + Offset.signedMicroarcseconds.reverseGet((p0 - dp * c, q0 - dq * r))
+
+      if includeCenter then NonEmptyList(center, ring) else NonEmptyList.fromListUnsafe(ring)
+    }
+
+    def generate[F[_]: {Monad, CatsRandom}](count: PosInt): F[NonEmptyList[Offset]] =
+      NonEmptyList.fromListUnsafe(
+        LazyList.continually(positions.toList).flatten.take(count.value).toList
+      ).pure[F]
+
+  object FixedGrid:
+    // (column, row) cells; column 0 is the largest p, row 0 the largest q.
+    private def ring(shape: FixedGridShape): List[(Int, Int)] =
+      shape match
+        case FixedGridShape.TwoByTwo     =>
+          List((0, 0), (1, 0), (1, 1), (0, 1))
+        case FixedGridShape.ThreeByThree =>
+          List((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+
+    val shape: Lens[FixedGrid, FixedGridShape]  = GenLens[FixedGrid](_.shape)
+    val stepP: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepP)
+    val stepQ: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepQ)
+    val center: Lens[FixedGrid, Offset]         = GenLens[FixedGrid](_.center)
+    val includeCenter: Lens[FixedGrid, Boolean] = GenLens[FixedGrid](_.includeCenter)
+
+  val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
+  val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
+  val uniform: Prism[OffsetGenerator, Uniform]     = GenPrism[OffsetGenerator, Uniform]
+  val fixedGrid: Prism[OffsetGenerator, FixedGrid] = GenPrism[OffsetGenerator, FixedGrid]
+
   val cornerA: Optional[OffsetGenerator, Offset] = uniform.andThen(Uniform.cornerA)
   val cornerB: Optional[OffsetGenerator, Offset] = uniform.andThen(Uniform.cornerB)
 
@@ -179,14 +231,16 @@ object OffsetGenerator {
 
   val center: Optional[OffsetGenerator, Offset] =
     Optional.apply[OffsetGenerator, Offset] {
-      case Random(_, c) => c.some
-      case Spiral(_, c) => c.some
-      case _            => none
+      case Random(center = c)    => c.some
+      case Spiral(center = c)    => c.some
+      case FixedGrid(center = c) => c.some
+      case _                     => none
     } { c => o =>
       o match
-        case Random(s, _) => Random(s, c)
-        case Spiral(s, _) => Spiral(s, c)
-        case i            => i
+        case Random(s, _)                 => Random(s, c)
+        case Spiral(s, _)                 => Spiral(s, c)
+        case g @ FixedGrid(_, _, _, _, _) => g.copy(center = c)
+        case i                            => i
     }
 
   given Eq[OffsetGenerator] with
@@ -195,71 +249,7 @@ object OffsetGenerator {
         case (a @ Random(_, _),  b @ Random(_, _))  => a === b
         case (a @ Spiral(_, _),  b @ Spiral(_, _))  => a === b
         case (a @ Uniform(_, _), b @ Uniform(_, _)) => a === b
+        case (a: FixedGrid, b: FixedGrid)           => a === b
         case _                                      => false
 
 }
-
-// Intentionally left commented out code in case we decide to use it.
-// /**
-//  * Based on the Python offset-generator script.
-//  */
-// object OffsetGenerator:
-//   /**
-//    * Generates a 1D grid pattern of P components.
-//    */
-//   def gridP(num: PosInt, step: Angle, center: Offset.P = Offset.P.Zero): NonEmptyList[Offset.P] =
-//     val start = -(num.value - 1) / 2.0
-
-//     val components =
-//       (0 until num.value).map: i =>
-//         val pOffset = step * (start + i)
-//         center + Offset.P(pOffset)
-
-//     NonEmptyList.fromListUnsafe(components.toList)
-
-//   /**
-//    * Generates a 1D grid pattern of Q components.
-//    */
-//   def gridQ(num: PosInt, step: Angle, center: Offset.Q = Offset.Q.Zero): NonEmptyList[Offset.Q] =
-//     val start = (num.value - 1) / 2.0
-
-//     val components =
-//       (0 until num.value).map: i =>
-//         val qOffset = step * (start - i)
-//         center + Offset.Q(qOffset)
-
-//     NonEmptyList.fromListUnsafe(components.toList)
-
-//   private def withJitter[F[_]: {Monad, CatsRandom as R}, T](
-//     gridPoints: NonEmptyList[T],
-//     jitterScale: Angle,
-//     jitterFn: (T, Angle) => T
-//   ): F[NonEmptyList[T]] =
-//     gridPoints.traverse: point =>
-//       R.nextDouble.map(x => jitterFn(point, jitterScale * (2.0 * x - 1.0)))
-
-//   /**
-//    * Generates a 1D random pattern of P components.
-//    */
-//   def randomP[F[_]: {Monad, CatsRandom as R}](num: PosInt, size: Angle, center: Offset.P = Offset.P.Zero): F[NonEmptyList[Offset.P]] =
-//     val step = size * (1.0 / num.value.toDouble)
-//     val jitterScale = step * 0.5
-//     val gridPoints = gridP(num, step, center)
-
-//     for
-//       randomizedPoints <- withJitter(gridPoints, jitterScale, _ + Offset.P(_))
-//       shuffled         <- R.shuffleList(randomizedPoints.toList)
-//     yield NonEmptyList.fromListUnsafe(shuffled)
-
-//   /**
-//    * Generates a 1D random pattern of Q components.
-//    */
-//   def randomQ[F[_]: {Monad, CatsRandom as R}](num: PosInt, size: Angle, center: Offset.Q = Offset.Q.Zero): F[NonEmptyList[Offset.Q]] =
-//     val step = size * (1.0 / num.value.toDouble)
-//     val jitterScale = step * 0.5
-//     val gridPoints = gridQ(num, step, center)
-
-//     for
-//       randomizedPoints <- withJitter(gridPoints, jitterScale, _ + Offset.Q(_))
-//       shuffled         <- R.shuffleList(randomizedPoints.toList)
-//     yield NonEmptyList.fromListUnsafe(shuffled)
