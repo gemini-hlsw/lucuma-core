@@ -88,7 +88,7 @@ class GmosOiwfsGeometrySuite extends munit.FunSuite:
 
   test("south IFU apertures reach a field-centred guide star exactly as a slit does"):
     List(GmosSouthFpu.Ifu2Slits,   GmosSouthFpu.IfuBlue,   GmosSouthFpu.IfuRed,
-         GmosSouthFpu.IfuNS2Slits, GmosSouthFpu.IfuNSBlue, GmosSouthFpu.IfuNSRed)
+         GmosSouthFpu.NsIfu2Slits, GmosSouthFpu.NsIfuBlue, GmosSouthFpu.NsIfuRed)
       .foreach(f => assertSameArm(f.asRight, GmosSouthFpu.LongSlit_1_00.asRight))
 
   // The patrol field itself must still move: it is the arm's view of it that is invariant.

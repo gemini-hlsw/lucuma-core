@@ -138,9 +138,9 @@ trait GmosScienceAreaGeometry {
   private def shapeFromLongSlitFpu(fpu: Either[GmosNorthFpu, GmosSouthFpu]): ShapeExpression =
     fpu.fold(
       {
-        case n @ (GmosNorthFpu.Ns0 | GmosNorthFpu.Ns1 |
-                  GmosNorthFpu.Ns2 | GmosNorthFpu.Ns3 |
-                  GmosNorthFpu.Ns4 | GmosNorthFpu.Ns5) =>
+        case n @ (GmosNorthFpu.NsLongSlit_0_25 | GmosNorthFpu.NsLongSlit_0_50 |
+                  GmosNorthFpu.NsLongSlit_0_75 | GmosNorthFpu.NsLongSlit_1_00 |
+                  GmosNorthFpu.NsLongSlit_1_50 | GmosNorthFpu.NsLongSlit_2_00) =>
           nsFov(n.effectiveSlitWidth)
 
         case GmosNorthFpu.Ifu2Slits | GmosNorthFpu.IfuBlue | GmosNorthFpu.IfuRed | GmosNorthFpu.Pinhole =>
@@ -153,14 +153,14 @@ trait GmosScienceAreaGeometry {
           longSlitFov(n.effectiveSlitWidth)
       },
       {
-        case n@(GmosSouthFpu.Ns1 | GmosSouthFpu.Ns2 |
-                GmosSouthFpu.Ns3 | GmosSouthFpu.Ns4 |
-                GmosSouthFpu.Ns5) =>
+        case n@(GmosSouthFpu.NsLongSlit_0_50 | GmosSouthFpu.NsLongSlit_0_75 |
+                GmosSouthFpu.NsLongSlit_1_00 | GmosSouthFpu.NsLongSlit_1_50 |
+                GmosSouthFpu.NsLongSlit_2_00) =>
           nsFov(n.effectiveSlitWidth)
 
         case GmosSouthFpu.Ifu2Slits | GmosSouthFpu.IfuBlue |
-             GmosSouthFpu.IfuRed | GmosSouthFpu.IfuNS2Slits | GmosSouthFpu.IfuNSBlue |
-             GmosSouthFpu.IfuNSRed | GmosSouthFpu.Pinhole =>
+             GmosSouthFpu.IfuRed | GmosSouthFpu.NsIfu2Slits | GmosSouthFpu.NsIfuBlue |
+             GmosSouthFpu.NsIfuRed | GmosSouthFpu.Pinhole =>
           ShapeExpression.empty
 
         case s@(GmosSouthFpu.LongSlit_0_25 | GmosSouthFpu.LongSlit_0_50 |

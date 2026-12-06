@@ -27,12 +27,12 @@ enum GmosSouthIfuFpu(
   val isNodAndShuffle: Boolean
 ) derives Enumerated, Display:
 
-  case TwoSlits      extends GmosSouthIfuFpu("TwoSlits",      "IFU-2",    "IFU 2 Slits",                  GmosSouthFpu.Ifu2Slits,   Angle.milliarcseconds.reverseGet(7000), false)
-  case OneSlitRed    extends GmosSouthIfuFpu("OneSlitRed",    "IFU-R",    "IFU Right Slit (red)",         GmosSouthFpu.IfuRed,      Angle.milliarcseconds.reverseGet(3500), false)
-  case OneSlitBlue   extends GmosSouthIfuFpu("OneSlitBlue",   "IFU-B",    "IFU Left Slit (blue)",         GmosSouthFpu.IfuBlue,     Angle.milliarcseconds.reverseGet(3500), false)
-  case NsTwoSlits    extends GmosSouthIfuFpu("NsTwoSlits",    "IFU-NS-2", "IFU N and S 2 Slits",          GmosSouthFpu.IfuNS2Slits, Angle.milliarcseconds.reverseGet(5000), true)
-  case NsOneSlitRed  extends GmosSouthIfuFpu("NsOneSlitRed",  "IFU-NS-R", "IFU N and S Right Slit (red)", GmosSouthFpu.IfuNSRed,    Angle.milliarcseconds.reverseGet(2500), true)
-  case NsOneSlitBlue extends GmosSouthIfuFpu("NsOneSlitBlue", "IFU-NS-B", "IFU N and S Left Slit (blue)", GmosSouthFpu.IfuNSBlue,   Angle.milliarcseconds.reverseGet(2500), true)
+  case TwoSlits      extends GmosSouthIfuFpu("TwoSlits",      "IFU-2",    "IFU 2 Slits",              GmosSouthFpu.Ifu2Slits,   Angle.milliarcseconds.reverseGet(7000), false)
+  case OneSlitRed    extends GmosSouthIfuFpu("OneSlitRed",    "IFU-R",    "IFU Right Slit (red)",     GmosSouthFpu.IfuRed,      Angle.milliarcseconds.reverseGet(3500), false)
+  case OneSlitBlue   extends GmosSouthIfuFpu("OneSlitBlue",   "IFU-B",    "IFU Left Slit (blue)",     GmosSouthFpu.IfuBlue,     Angle.milliarcseconds.reverseGet(3500), false)
+  case NsTwoSlits    extends GmosSouthIfuFpu("NsTwoSlits",    "IFU-NS-2", "IFU N&S 2 Slits",          GmosSouthFpu.NsIfu2Slits, Angle.milliarcseconds.reverseGet(5000), true)
+  case NsOneSlitRed  extends GmosSouthIfuFpu("NsOneSlitRed",  "IFU-NS-R", "IFU N&S Right Slit (red)", GmosSouthFpu.NsIfuRed,    Angle.milliarcseconds.reverseGet(2500), true)
+  case NsOneSlitBlue extends GmosSouthIfuFpu("NsOneSlitBlue", "IFU-NS-B", "IFU N&S Left Slit (blue)", GmosSouthFpu.NsIfuBlue,   Angle.milliarcseconds.reverseGet(2500), true)
 
   /** Nod & shuffle units have no sky field. */
   def hasSkyField: Boolean =

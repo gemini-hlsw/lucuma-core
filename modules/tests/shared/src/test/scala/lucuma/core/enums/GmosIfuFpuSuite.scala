@@ -31,7 +31,7 @@ class GmosIfuFpuSuite extends FunSuite:
   test("south: the nod & shuffle apertures are the nod & shuffle IFU units"):
     assertEquals(
       Enumerated[GmosSouthIfuFpu].all.filter(_.isNodAndShuffle).map(_.fpu),
-      List(GmosSouthFpu.IfuNS2Slits, GmosSouthFpu.IfuNSRed, GmosSouthFpu.IfuNSBlue)
+      List(GmosSouthFpu.NsIfu2Slits, GmosSouthFpu.NsIfuRed, GmosSouthFpu.NsIfuBlue)
     )
 
   // OCS `GmosScienceAreaGeometry.ifuFOV` narrows the 7" field by 2" and drops the sky field.
