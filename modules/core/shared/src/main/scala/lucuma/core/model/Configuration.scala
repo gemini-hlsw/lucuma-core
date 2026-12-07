@@ -19,6 +19,7 @@ import lucuma.core.enums.GmosSouthFilter
 import lucuma.core.enums.GmosSouthGrating
 import lucuma.core.enums.GmosSouthIfuFpu
 import lucuma.core.enums.GnirsCamera
+import lucuma.core.enums.GnirsFieldShape
 import lucuma.core.enums.GnirsFilter
 import lucuma.core.enums.GnirsFpuIfu
 import lucuma.core.enums.GnirsGrating
@@ -167,7 +168,7 @@ object Configuration:
       // small round field and the rest the camera-dependent keyhole, so the keyhole applies only
       // when no MK filter is among them.  With no filters at all, the smallest: the round field.
       def gnirsImaging(camera: GnirsCamera, filters: List[GnirsFilter]): Angle =
-        if filters.nonEmpty && !filters.exists(gnirs.scienceArea.isRoundImagingFilter) then GnirsImagingKeyhole(camera)
+        if filters.nonEmpty && filters.forall(_.fieldShape === GnirsFieldShape.Keyhole) then GnirsImagingKeyhole(camera)
         else GnirsImagingRound
 
       def gmosIfu(fieldWidth: Angle): Angle =
