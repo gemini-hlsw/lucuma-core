@@ -5,6 +5,7 @@ package lucuma.core.enums
 
 import cats.syntax.all.*
 import lucuma.core.geom.OffsetGenerator
+import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.util.Enumerated
 import munit.FunSuite
@@ -54,6 +55,17 @@ class ImagingOffsetPresetSuite extends FunSuite:
       assertEquals(ps.map(p => (p.objectOffsets, p.skyOffsets)).distinct.length, ps.length)
     distinct(Enumerated[GnirsImagingOffsetPreset].all)
     distinct(Enumerated[Flamingos2ImagingOffsetPreset].all)
+
+  test("matching finds the preset with equal values, or none for custom offsets"):
+    import ImagingOffsetPreset.matching
+    Enumerated[GnirsImagingOffsetPreset].all.foreach: p =>
+      assertEquals(matching[GnirsImagingOffsetPreset](p.objectOffsets, p.skyOffsets), p.some)
+    Enumerated[Flamingos2ImagingOffsetPreset].all.foreach: p =>
+      assertEquals(matching[Flamingos2ImagingOffsetPreset](p.objectOffsets, p.skyOffsets), p.some)
+    val edited = OffsetGenerator.FixedGrid.stepP.replace(Angle.fromDoubleArcseconds(4))(GnirsImagingOffsetPreset.StandardStar.objectOffsets)
+    assertEquals(matching[GnirsImagingOffsetPreset](edited, none), none)
+    assertEquals(matching[GnirsImagingOffsetPreset](GnirsImagingOffsetPreset.StandardStar.objectOffsets, ImagingOffsetPreset.Sky), none)
+    assertEquals(matching[Flamingos2ImagingOffsetPreset](GnirsImagingOffsetPreset.StandardStar.objectOffsets, none), none)
 
   test("3x3 presets start at their center, the standard star at its largest p and q corner"):
     presets.foreach: p =>
