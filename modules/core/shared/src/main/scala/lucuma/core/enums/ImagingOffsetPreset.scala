@@ -77,4 +77,3 @@ enum Flamingos2ImagingOffsetPreset(
 ) extends ImagingOffsetPreset derives Enumerated, Display:
   case PointSource    extends Flamingos2ImagingOffsetPreset("point_source",    "Point source",    grid(ThreeByThree, 15, (0, 0)), none)
   case ExtendedSource extends Flamingos2ImagingOffsetPreset("extended_source", "Extended source", grid(ThreeByThree, 10, (0, 0)), Sky)
-  case PreImaging     extends Flamingos2ImagingOffsetPreset("pre_imaging",     "Pre-imaging",     grid(ThreeByThree, 15, (0, 0)), none)

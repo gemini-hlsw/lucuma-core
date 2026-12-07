@@ -46,10 +46,14 @@ class ImagingOffsetPresetSuite extends FunSuite:
     import Flamingos2ImagingOffsetPreset.*
     assertEquals(points(PointSource.objectOffsets), spanning(3, (-15, -15), (15, 15)))
     assertEquals(points(ExtendedSource.objectOffsets), spanning(3, (-10, -10), (10, 10)))
-    assertEquals(points(PreImaging.objectOffsets), spanning(3, (-15, -15), (15, 15)))
     assertEquals(PointSource.skyOffsets, none)
-    assertEquals(PreImaging.skyOffsets, none)
     assertEquals(ExtendedSource.skyOffsets.map(points), Sky.some)
+
+  test("presets of an instrument can be told apart by their values"):
+    def distinct(ps: List[ImagingOffsetPreset]): Unit =
+      assertEquals(ps.map(p => (p.objectOffsets, p.skyOffsets)).distinct.length, ps.length)
+    distinct(Enumerated[GnirsImagingOffsetPreset].all)
+    distinct(Enumerated[Flamingos2ImagingOffsetPreset].all)
 
   test("3x3 presets start at their center, the standard star at its largest p and q corner"):
     presets.foreach: p =>
