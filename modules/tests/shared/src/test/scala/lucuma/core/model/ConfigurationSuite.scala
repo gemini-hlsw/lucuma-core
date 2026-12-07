@@ -7,6 +7,7 @@ import cats.syntax.all.*
 import lucuma.core.enums.AltairMode
 import lucuma.core.enums.FacilityObservingModeType
 import lucuma.core.enums.GnirsCamera
+import lucuma.core.enums.GnirsFieldShape
 import lucuma.core.enums.GnirsFilter
 import lucuma.core.enums.GnirsPrism
 import lucuma.core.enums.ObservingModeType
@@ -96,7 +97,7 @@ final class ConfigurationSuite extends ScalaCheckSuite:
 
   test("GNIRS Imaging radius is the keyhole only when no filter is an MK one"):
     forAll: (a: GnirsImaging) =>
-      val round   = a.filters.isEmpty || a.filters.exists(gnirs.scienceArea.isRoundImagingFilter)
+      val round   = a.filters.isEmpty || a.filters.exists(_.fieldShape === GnirsFieldShape.Circular)
       val keyhole = gnirs.scienceArea.keyholeImagingFov(a.camera).eval.radius
       assertEquals(a.radius, if round then Radii.GnirsImagingRound else keyhole)
       assert(keyhole.toMicroarcseconds >= Radii.gnirsLongSlit(a.camera, GnirsPrism.Mirror).toMicroarcseconds)
