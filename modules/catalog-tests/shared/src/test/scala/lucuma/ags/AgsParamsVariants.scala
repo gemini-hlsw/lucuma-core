@@ -43,7 +43,7 @@ object AgsParamsVariants:
         "GMOS-S long slit 0.5 bottom",
         AgsParams.GmosLongSlit(GmosSouthFpu.LongSlit_0_50.asRight, PortDisposition.Bottom)
       ) ++
-      withProbes("GMOS-N N&S 0.5", AgsParams.GmosLongSlit(GmosNorthFpu.Ns1.asLeft)) ++
+      withProbes("GMOS-N N&S 0.5", AgsParams.GmosLongSlit(GmosNorthFpu.NsLongSlit_0_50.asLeft)) ++
       withProbes("GMOS-N IFU-2", AgsParams.GmosIfu(GmosIfuFpu.North(GmosNorthIfuFpu.TwoSlits))) ++
       withProbes(
         "GMOS-S IFU-R bottom",
