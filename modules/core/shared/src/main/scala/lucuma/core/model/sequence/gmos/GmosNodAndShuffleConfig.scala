@@ -1,0 +1,276 @@
+// Copyright (c) 2016-2026 Association of Universities for Research in Astronomy, Inc. (AURA)
+// For license information see LICENSE or https://opensource.org/licenses/BSD-3-Clause
+
+package lucuma.core.model.sequence.gmos
+
+import cats.Eq
+import cats.syntax.all.*
+import eu.timepit.refined.cats.*
+import eu.timepit.refined.types.numeric.PosInt
+import lucuma.core.enums.GmosNodAndShufflePreset
+import lucuma.core.enums.GmosYBinning
+import lucuma.core.enums.OffsetPurpose
+import lucuma.core.enums.StepGuideState
+import lucuma.core.enums.UseElectronicOffsetting
+import lucuma.core.math.Angle
+import lucuma.core.math.Offset
+import lucuma.core.model.mos.MosNodAndShuffle
+import lucuma.core.model.sequence.TelescopeConfig
+import lucuma.core.model.sequence.TelescopeConfigSpec
+import lucuma.core.syntax.timespan.*
+import lucuma.core.util.Enumerated
+import lucuma.core.util.TimeSpan
+import monocle.Focus
+import monocle.Lens
+
+/**
+ * GMOS nod & shuffle as the user configures it: an explicit value for whatever
+ * should not take its default.  The defaults are those of the preset the
+ * observing mode starts with (the first of `GmosNodAndShufflePreset.ForLongSlit`,
+ * `ForMos` or `ForIfu`) and the rest of the observation.  `resolve` turns it into
+ * the `GmosNodAndShuffle` a sequence runs with.
+ *
+ * @param explicitPosA                    nod position A
+ * @param explicitPosB                    nod position B
+ * @param explicitUseElectronicOffsetting whether to nod with electronic offsets
+ * @param explicitShuffleOffset           shuffle distance in unbinned detector rows
+ * @param explicitTimePerPosition         exposure at each nod position of each cycle
+ * @param explicitShuffleCycles           number of nod cycles in a step
+ */
+final case class GmosNodAndShuffleConfig(
+  explicitPosA:                    Option[TelescopeConfigSpec],
+  explicitPosB:                    Option[TelescopeConfigSpec],
+  explicitUseElectronicOffsetting: Option[UseElectronicOffsetting],
+  explicitShuffleOffset:           Option[PosInt],
+  explicitTimePerPosition:         Option[TimeSpan],
+  explicitShuffleCycles:           Option[PosInt]
+):
+  import GmosNodAndShuffleConfig.*
+
+  def posA(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
+    explicitPosA.map(resolvePosition).orElse(positions(preset, mask).map(_._1))
+
+  def posB(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
+    explicitPosB.map(resolvePosition).orElse(positions(preset, mask).map(_._2))
+
+  /**
+   * The nod & shuffle a sequence runs with, and the exposure of its steps.
+   *
+   * A step's exposure, its time per position and its cycles depend on each
+   * other: step exposure = 2 x time per position x cycles.  Where the step's
+   * exposure is given (`stepTime`, from a time and count exposure mode) it is
+   * kept, and the cycles follow from the time per position, or the time per
+   * position from explicit cycles.  Otherwise the time per position stands
+   * and the cycles are the explicit ones or the most that the cosmic ray limit
+   * allows.
+   *
+   * @param preset   the preset the observing mode starts with
+   * @param detector shuffle distance of the detector, in unbinned rows
+   * @param mask     the nod & shuffle design of the MOS mask, if any
+   * @param stepTime exposure of one whole step, where the user sets it
+   */
+  def resolve(
+    preset:   GmosNodAndShufflePreset,
+    detector: PosInt,
+    mask:     Option[MosNodAndShuffle],
+    stepTime: Option[TimeSpan]
+  ): Either[String, Resolved] =
+    def missing(what: String): String =
+      s"The ${preset.longName} nod & shuffle preset has no $what for this mask: set it explicitly."
+
+    val timePerPosition: TimeSpan                = explicitTimePerPosition.getOrElse(DefaultTimePerPosition)
+    def positive(time: TimeSpan): Either[String, TimeSpan] =
+      Either.cond(time > TimeSpan.Zero, time, "The exposure time is too short to divide among the nod & shuffle cycles.")
+
+    for
+      a <- posA(preset, mask).toRight(missing("nod position A"))
+      b <- posB(preset, mask).toRight(missing("nod position B"))
+      s <- explicitShuffleOffset.orElse(shuffleOffset(preset, detector, mask)).toRight(missing("shuffle distance"))
+      e  = explicitUseElectronicOffsetting.getOrElse(useElectronicOffsetting(a, b))
+      c  = explicitShuffleCycles.getOrElse(stepTime.fold(maxCycles(timePerPosition, e))(cyclesFor(_, timePerPosition)))
+      t <- positive(stepTime.fold(timePerPosition)(step => TimeSpan.unsafeFromMicroseconds(step.toMicroseconds / (PositionsPerCycle * c.value))))
+    yield Resolved(GmosNodAndShuffle(a, b, e, s, c), t)
+
+object GmosNodAndShuffleConfig:
+
+  /**
+   * @param nodAndShuffle   what the sequence runs with
+   * @param timePerPosition exposure of each step: the time at each nod
+   *                        position of each cycle
+   */
+  final case class Resolved(
+    nodAndShuffle:   GmosNodAndShuffle,
+    timePerPosition: TimeSpan
+  ):
+    /** Open shutter time of a step. */
+    def stepTime: TimeSpan =
+      nodAndShuffle.exposureTime(timePerPosition)
+
+    /** Time from the start of a step's first cycle to the end of its last. */
+    def elapsedTime: TimeSpan =
+      nodAndShuffle.elapsedTime(timePerPosition)
+
+  object Resolved:
+    given Eq[Resolved] =
+      Eq.by(r => (r.nodAndShuffle, r.timePerPosition))
+
+  /** Nothing set explicitly. */
+  val Default: GmosNodAndShuffleConfig =
+    GmosNodAndShuffleConfig(none, none, none, none, none, none)
+
+  val DefaultTimePerPosition: TimeSpan =
+    60.secTimeSpan
+
+  /**
+   * The nod positions a preset stands for.  The MOS micro shuffle preset nods
+   * by a quarter of the slit length of the `mask`, so it has none for a mask
+   * of another design.
+   */
+  def positions(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[(TelescopeConfig, TelescopeConfig)] =
+    preset match
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        =>
+        (onObject(-LongSlitNod), onObject(LongSlitNod)).some
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+        microShuffle(mask, MosMicroShuffleNod)(_.slitLength.toMicroarcseconds / 4)
+          .map(nod => (onObject(-nod), onObject(nod)))
+      case GmosNodAndShufflePreset.LongSlitNodToSky            |
+           GmosNodAndShufflePreset.MosNodToSky                 =>
+        (TelescopeConfig.Default, TelescopeConfig(offset(SkyNod, SkyNod), StepGuideState.Disabled, OffsetPurpose.Sky)).some
+      case GmosNodAndShufflePreset.Ifu                         =>
+        (TelescopeConfig.Default, TelescopeConfig(offset(0L, IfuNod), StepGuideState.Enabled, OffsetPurpose.Sky)).some
+
+  /**
+   * The default shuffle distance: the detector's own for long slit, the mask's
+   * for MOS.
+   */
+  def shuffleOffset(preset: GmosNodAndShufflePreset, detector: PosInt, mask: Option[MosNodAndShuffle]): Option[PosInt] =
+    preset match
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        |
+           GmosNodAndShufflePreset.LongSlitNodToSky            =>
+        detector.some
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+        microShuffle(mask, MosMicroShuffleOffset.value)(_.shuffleDistance).flatMap(PosInt.from(_).toOption)
+      case GmosNodAndShufflePreset.MosNodToSky                 =>
+        mask.flatMap(maskShuffleOffset)
+      case GmosNodAndShufflePreset.Ifu                         =>
+        IfuShuffleOffset.some
+
+  /**
+   * The default Y binning under nod & shuffle: unbinned for the IFU, the
+   * binning the mask was designed for in MOS.  Empty where the mode's own
+   * default applies.
+   */
+  def yBinning(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[GmosYBinning] =
+    preset match
+      case GmosNodAndShufflePreset.Ifu                         =>
+        GmosYBinning.One.some
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+        mask.flatMap(MosNodAndShuffle.microShuffle.getOption).flatMap(m => yBinning(m.binning))
+      case GmosNodAndShufflePreset.MosNodToSky                 =>
+        mask.flatMap(maskYBinning)
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        |
+           GmosNodAndShufflePreset.LongSlitNodToSky            =>
+        none
+
+  /**
+   * Whether to nod with electronic offsets by default: when the target stays
+   * in the slit, at both positions, and the nod is short enough.
+   */
+  def useElectronicOffsetting(posA: TelescopeConfig, posB: TelescopeConfig): UseElectronicOffsetting =
+    UseElectronicOffsetting(
+      posA.purpose === OffsetPurpose.Object &&
+        posB.purpose === OffsetPurpose.Object &&
+        posA.offset.distance(posB.offset).toMicroarcseconds <= GmosNodAndShuffle.MaxElectronicOffsetNodDistance.toMicroarcseconds
+    )
+
+  private val PositionsPerCycle: Long = 2L
+
+  // Nods in q, in microarcseconds.
+  private val LongSlitNod: Long        = 15_000_000L
+  private val MosMicroShuffleNod: Long =    750_000L
+  private val IfuNod: Long             = 15_000_000L
+  private val SkyNod: Long             = 60_000_000L
+
+  private val MosMicroShuffleOffset: PosInt = PosInt.unsafeFrom(64)
+  private val IfuShuffleOffset: PosInt      = PosInt.unsafeFrom(285)
+
+  private def offset(pμas: Long, qμas: Long): Offset =
+    Offset(Offset.P(Angle.fromMicroarcseconds(pμas)), Offset.Q(Angle.fromMicroarcseconds(qμas)))
+
+  private def onObject(qμas: Long): TelescopeConfig =
+    TelescopeConfig(offset(0L, qμas), StepGuideState.Enabled, OffsetPurpose.Object)
+
+  // GMOS has no modeled science aperture, so a position without an explicit
+  // purpose is on the object.
+  private def resolvePosition(spec: TelescopeConfigSpec): TelescopeConfig =
+    spec.toTelescopeConfig(_ => OffsetPurpose.Object)
+
+  // A value of the micro shuffle preset: `beforeMask` until a mask is attached,
+  // then what its micro shuffle design gives.  Empty for a mask of another
+  // design, so that the preset never mixes its own values with that mask's.
+  private def microShuffle[A](mask: Option[MosNodAndShuffle], beforeMask: A)(
+    fromMask: MosNodAndShuffle.MicroShuffle => A
+  ): Option[A] =
+    mask.fold(beforeMask.some)(MosNodAndShuffle.microShuffle.getOption(_).map(fromMask))
+
+  private def maskShuffleOffset(mask: MosNodAndShuffle): Option[PosInt] =
+    MosNodAndShuffle.microShuffle.getOption(mask).map(_.shuffleDistance)
+      .orElse(MosNodAndShuffle.bandShuffle.getOption(mask).map(_.shuffleDistance))
+      .flatMap(PosInt.from(_).toOption)
+
+  private def yBinning(count: Int): Option[GmosYBinning] =
+    Enumerated[GmosYBinning].all.find(_.value.count.value === count)
+
+  private def maskYBinning(mask: MosNodAndShuffle): Option[GmosYBinning] =
+    MosNodAndShuffle.microShuffle.getOption(mask).map(_.binning)
+      .orElse(MosNodAndShuffle.bandShuffle.getOption(mask).map(_.binning))
+      .flatMap(yBinning)
+
+  /**
+   * The most cycles of `timePerPosition` that keep a step within the cosmic
+   * ray limit, counting every cycle and its overhead.  At least one.
+   */
+  def maxCycles(timePerPosition: TimeSpan, useElectronicOffsetting: UseElectronicOffsetting): PosInt =
+    val overhead: TimeSpan = useElectronicOffsetting.fold(NodAndShuffleElectronicOffsetCycleOverhead, NodAndShuffleCycleOverhead)
+    val cycle: Long        = PositionsPerCycle * timePerPosition.toMicroseconds + overhead.toMicroseconds
+    PosInt.unsafeFrom((MaxWarningExposureTime.toMicroseconds / cycle).toInt.max(1))
+
+  /** The cycles of `timePerPosition` that come closest to `stepTime`.  At least one. */
+  def cyclesFor(stepTime: TimeSpan, timePerPosition: TimeSpan): PosInt =
+    val cycle: Long = (PositionsPerCycle * timePerPosition.toMicroseconds).max(1L)
+    PosInt.unsafeFrom(((stepTime.toMicroseconds + cycle / 2) / cycle).min(Int.MaxValue.toLong).toInt.max(1))
+
+  given Eq[GmosNodAndShuffleConfig] =
+    Eq.by: c =>
+      (
+        c.explicitPosA,
+        c.explicitPosB,
+        c.explicitUseElectronicOffsetting,
+        c.explicitShuffleOffset,
+        c.explicitTimePerPosition,
+        c.explicitShuffleCycles
+      )
+
+  /** @group Optics */
+  val explicitPosA: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitPosA)
+
+  /** @group Optics */
+  val explicitPosB: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitPosB)
+
+  /** @group Optics */
+  val explicitUseElectronicOffsetting: Lens[GmosNodAndShuffleConfig, Option[UseElectronicOffsetting]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitUseElectronicOffsetting)
+
+  /** @group Optics */
+  val explicitShuffleOffset: Lens[GmosNodAndShuffleConfig, Option[PosInt]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitShuffleOffset)
+
+  /** @group Optics */
+  val explicitTimePerPosition: Lens[GmosNodAndShuffleConfig, Option[TimeSpan]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitTimePerPosition)
+
+  /** @group Optics */
+  val explicitShuffleCycles: Lens[GmosNodAndShuffleConfig, Option[PosInt]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitShuffleCycles)
