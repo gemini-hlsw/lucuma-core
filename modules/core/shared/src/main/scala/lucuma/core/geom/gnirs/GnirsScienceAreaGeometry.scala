@@ -3,7 +3,6 @@
 
 package lucuma.core.geom.gnirs
 
-import cats.syntax.eq.*
 import lucuma.core.enums.GnirsCamera
 import lucuma.core.enums.GnirsFieldShape
 import lucuma.core.enums.GnirsFilter
@@ -41,11 +40,6 @@ trait GnirsScienceAreaGeometry:
   ): ShapeExpression =
     ShapeExpression.centeredRectangle(slit.slitWidth, slitLength(camera, prism))
 
-  // Y-MK, J-MK and K-MK filters see the smaller, round unvignetted field; every other
-  // imaging filter (order-blocking, narrow-band, H-MK) sees the full keyhole.
-  def isRoundImagingFilter(filter: GnirsFilter): Boolean =
-    filter.fieldShape === GnirsFieldShape.Circular
-
   private def offP(pArcsec: Double): Offset =
     Offset.signedMicroarcseconds.reverseGet(((pArcsec * 1e6).round, 0L))
 
@@ -81,8 +75,9 @@ trait GnirsScienceAreaGeometry:
       cap(KeyholeCapWidth, KeyholeCapHeight, KeyholeBarHeight)
 
   private def imagingFov(camera: GnirsCamera, filter: GnirsFilter): ShapeExpression =
-    if isRoundImagingFilter(filter) then roundImagingFov
-    else keyholeImagingFov(camera)
+    filter.fieldShape match
+      case GnirsFieldShape.Circular => roundImagingFov
+      case GnirsFieldShape.Keyhole  => keyholeImagingFov(camera)
 
   // IFU science area: a rectangle of the IFU "slit width" by a fixed,
   // resolution-dependent height (derived from ocs InstGNIRS.getScienceArea).

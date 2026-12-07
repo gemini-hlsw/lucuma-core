@@ -51,6 +51,14 @@ class ImagingOffsetPresetSuite extends FunSuite:
     assertEquals(PreImaging.skyOffsets, none)
     assertEquals(ExtendedSource.skyOffsets.map(points), Sky.some)
 
+  test("3x3 presets start at their center, the standard star at its largest p and q corner"):
+    presets.foreach: p =>
+      val first = Offset.signedDecimalArcseconds.get(p.objectOffsets.positions.head)
+      val expected: Point =
+        if p.objectOffsets.includeCenter then Offset.signedDecimalArcseconds.get(p.objectOffsets.center)
+        else (6, 3)
+      assertEquals(first, expected, p.tag)
+
   test("sky steps equal object steps when there is a sky pattern"):
     presets.foreach: p =>
       val expected = if p.skyOffsets.isDefined then p.objectOffsets.positions.length else 0
