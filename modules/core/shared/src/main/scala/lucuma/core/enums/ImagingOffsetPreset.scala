@@ -27,6 +27,14 @@ sealed trait ImagingOffsetPreset:
     NonNegInt.unsafeFrom(skyOffsets.foldMap(_.positions.length))
 
 object ImagingOffsetPreset:
+  /** The preset whose values equal the given offsets; none means custom offsets. */
+  def matching[P <: ImagingOffsetPreset: Enumerated](
+    objectOffsets: OffsetGenerator,
+    skyOffsets:    Option[OffsetGenerator]
+  ): Option[P] =
+    Enumerated[P].all.find: p =>
+      (p.objectOffsets: OffsetGenerator) === objectOffsets && p.skyOffsets.widen[OffsetGenerator] === skyOffsets
+
   // A 3x3 includes its center so that it has nine positions.
   private[enums] def grid(shape: FixedGridShape, step: Int, center: (Int, Int)): OffsetGenerator.FixedGrid =
     OffsetGenerator.FixedGrid(
