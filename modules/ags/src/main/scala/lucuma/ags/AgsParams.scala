@@ -369,7 +369,7 @@ object AgsParams:
 
     private def supportedFpu(fpu: Either[GmosNorthFpu, GmosSouthFpu]): Boolean =
       fpu.fold(_.fpuType, _.fpuType) match
-        case GmosFpuType.LongSlit | GmosFpuType.Ns => true
+        case GmosFpuType.LongSlit | GmosFpuType.NodAndShuffle => true
         case GmosFpuType.Ifu                       => false
         case GmosFpuType.MOS                       => false
 

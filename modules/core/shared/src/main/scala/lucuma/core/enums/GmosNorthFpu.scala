@@ -21,12 +21,12 @@ enum GmosNorthFpu(
   val fpuType: GmosFpuType
 ) derives Enumerated:
 
-  case NsLongSlit_0_25 extends GmosNorthFpu("NsLongSlit_0_25", "NS0.25\"", "N&S 0.25 arcsec",      Angle.milliarcseconds.reverseGet( 250), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
-  case NsLongSlit_0_50 extends GmosNorthFpu("NsLongSlit_0_50", "NS0.5\"",  "N&S 0.5 arcsec",       Angle.milliarcseconds.reverseGet( 500), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
-  case NsLongSlit_0_75 extends GmosNorthFpu("NsLongSlit_0_75", "NS0.75\"", "N&S 0.75 arcsec",      Angle.milliarcseconds.reverseGet( 750), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
-  case NsLongSlit_1_00 extends GmosNorthFpu("NsLongSlit_1_00", "NS1.0\"",  "N&S 1.0 arcsec",       Angle.milliarcseconds.reverseGet(1000), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
-  case NsLongSlit_1_50 extends GmosNorthFpu("NsLongSlit_1_50", "NS1.5\"",  "N&S 1.5 arcsec",       Angle.milliarcseconds.reverseGet(1500), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
-  case NsLongSlit_2_00 extends GmosNorthFpu("NsLongSlit_2_00", "NS2.0\"",  "N&S 2.0 arcsec",       Angle.milliarcseconds.reverseGet(2000), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.Ns)
+  case NsLongSlit_0_25 extends GmosNorthFpu("NsLongSlit_0_25", "NS0.25\"", "N&S 0.25 arcsec",      Angle.milliarcseconds.reverseGet( 250), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
+  case NsLongSlit_0_50 extends GmosNorthFpu("NsLongSlit_0_50", "NS0.5\"",  "N&S 0.5 arcsec",       Angle.milliarcseconds.reverseGet( 500), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
+  case NsLongSlit_0_75 extends GmosNorthFpu("NsLongSlit_0_75", "NS0.75\"", "N&S 0.75 arcsec",      Angle.milliarcseconds.reverseGet( 750), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
+  case NsLongSlit_1_00 extends GmosNorthFpu("NsLongSlit_1_00", "NS1.0\"",  "N&S 1.0 arcsec",       Angle.milliarcseconds.reverseGet(1000), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
+  case NsLongSlit_1_50 extends GmosNorthFpu("NsLongSlit_1_50", "NS1.5\"",  "N&S 1.5 arcsec",       Angle.milliarcseconds.reverseGet(1500), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
+  case NsLongSlit_2_00 extends GmosNorthFpu("NsLongSlit_2_00", "NS2.0\"",  "N&S 2.0 arcsec",       Angle.milliarcseconds.reverseGet(2000), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.NodAndShuffle)
   case LongSlit_0_25   extends GmosNorthFpu("LongSlit_0_25",   "0.25\"",   "Longslit 0.25 arcsec", Angle.milliarcseconds.reverseGet( 250), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.LongSlit)
   case LongSlit_0_50   extends GmosNorthFpu("LongSlit_0_50",   "0.50\"",   "Longslit 0.50 arcsec", Angle.milliarcseconds.reverseGet( 500), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.LongSlit)
   case LongSlit_0_75   extends GmosNorthFpu("LongSlit_0_75",   "0.75\"",   "Longslit 0.75 arcsec", Angle.milliarcseconds.reverseGet( 750), Angle.fromDoubleArcseconds(  0.000), GmosFpuType.LongSlit)

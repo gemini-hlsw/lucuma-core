@@ -133,19 +133,37 @@ final class ConfigurationSuite extends ScalaCheckSuite:
       val c = cfg.copy(observingMode = a)
       assert(c.subsumes(cfg.copy(observingMode = a.copy(filters = a.filters.drop(1)))))
 
-  test("GMOS-N MOS is constrained by grating"):
+  test("GMOS-N long slit is constrained by grating and by whether it nods and shuffles"):
+    forAll: (cfg: Configuration, a: GmosNorthLongSlit, b: GmosNorthLongSlit) =>
+      val ca = cfg.copy(observingMode = a)
+      val cb = cfg.copy(observingMode = b)
+      val same = a.grating === b.grating && a.isNodAndShuffle === b.isNodAndShuffle
+      assertEquals(ca.subsumes(cb), same)
+      assertEquals(cb.subsumes(ca), same)
+
+  test("GMOS-S long slit is constrained by grating and by whether it nods and shuffles"):
+    forAll: (cfg: Configuration, a: GmosSouthLongSlit, b: GmosSouthLongSlit) =>
+      val ca = cfg.copy(observingMode = a)
+      val cb = cfg.copy(observingMode = b)
+      val same = a.grating === b.grating && a.isNodAndShuffle === b.isNodAndShuffle
+      assertEquals(ca.subsumes(cb), same)
+      assertEquals(cb.subsumes(ca), same)
+
+  test("GMOS-N MOS is constrained by grating and by whether it nods and shuffles"):
     forAll: (cfg: Configuration, a: GmosNorthMos, b: GmosNorthMos) =>
       val ca = cfg.copy(observingMode = a)
       val cb = cfg.copy(observingMode = b)
-      assertEquals(ca.subsumes(cb), a.grating === b.grating)
-      assertEquals(cb.subsumes(ca), a.grating === b.grating)
+      val same = a.grating === b.grating && a.isNodAndShuffle === b.isNodAndShuffle
+      assertEquals(ca.subsumes(cb), same)
+      assertEquals(cb.subsumes(ca), same)
 
-  test("GMOS-S MOS is constrained by grating"):
+  test("GMOS-S MOS is constrained by grating and by whether it nods and shuffles"):
     forAll: (cfg: Configuration, a: GmosSouthMos, b: GmosSouthMos) =>
       val ca = cfg.copy(observingMode = a)
       val cb = cfg.copy(observingMode = b)
-      assertEquals(ca.subsumes(cb), a.grating === b.grating)
-      assertEquals(cb.subsumes(ca), a.grating === b.grating)
+      val same = a.grating === b.grating && a.isNodAndShuffle === b.isNodAndShuffle
+      assertEquals(ca.subsumes(cb), same)
+      assertEquals(cb.subsumes(ca), same)
 
   test("Altair mode must match exactly"):
     forAll: (cfg: Configuration, a: Option[AltairMode], b: Option[AltairMode]) =>
