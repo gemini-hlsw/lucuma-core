@@ -30,16 +30,16 @@ import monocle.Lens
  * `ForMos` or `ForIfu`) and the rest of the observation.  `resolve` turns it into
  * the `GmosNodAndShuffle` a sequence runs with.
  *
- * @param explicitPosA                    nod position A
- * @param explicitPosB                    nod position B
+ * @param explicitTelescopeConfigA        nod position A
+ * @param explicitTelescopeConfigB        nod position B
  * @param explicitUseElectronicOffsetting whether to nod with electronic offsets
  * @param explicitShuffleOffset           shuffle distance in unbinned detector rows
  * @param explicitTimePerPosition         exposure at each nod position of each cycle
  * @param explicitShuffleCycles           number of nod cycles in a step
  */
 final case class GmosNodAndShuffleConfig(
-  explicitPosA:                    Option[TelescopeConfigSpec],
-  explicitPosB:                    Option[TelescopeConfigSpec],
+  explicitTelescopeConfigA:        Option[TelescopeConfigSpec],
+  explicitTelescopeConfigB:        Option[TelescopeConfigSpec],
   explicitUseElectronicOffsetting: Option[UseElectronicOffsetting],
   explicitShuffleOffset:           Option[PosInt],
   explicitTimePerPosition:         Option[TimeSpan],
@@ -47,11 +47,11 @@ final case class GmosNodAndShuffleConfig(
 ):
   import GmosNodAndShuffleConfig.*
 
-  def posA(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
-    explicitPosA.map(resolvePosition).orElse(positions(preset, mask).map(_._1))
+  def telescopeConfigA(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
+    explicitTelescopeConfigA.map(resolvePosition).orElse(positions(preset, mask).map(_._1))
 
-  def posB(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
-    explicitPosB.map(resolvePosition).orElse(positions(preset, mask).map(_._2))
+  def telescopeConfigB(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[TelescopeConfig] =
+    explicitTelescopeConfigB.map(resolvePosition).orElse(positions(preset, mask).map(_._2))
 
   /**
    * The nod & shuffle a sequence runs with, and the exposure of its steps.
@@ -83,8 +83,8 @@ final case class GmosNodAndShuffleConfig(
       Either.cond(time > TimeSpan.Zero, time, "The exposure time is too short to divide among the nod & shuffle cycles.")
 
     for
-      a <- posA(preset, mask).toRight(missing("nod position A"))
-      b <- posB(preset, mask).toRight(missing("nod position B"))
+      a <- telescopeConfigA(preset, mask).toRight(missing("nod position A"))
+      b <- telescopeConfigB(preset, mask).toRight(missing("nod position B"))
       s <- explicitShuffleOffset.orElse(shuffleOffset(preset, detector, mask)).toRight(missing("shuffle distance"))
       e  = explicitUseElectronicOffsetting.getOrElse(useElectronicOffsetting(a, b))
       c  = explicitShuffleCycles.getOrElse(stepTime.fold(maxCycles(timePerPosition, e))(cyclesFor(_, timePerPosition)))
@@ -176,11 +176,11 @@ object GmosNodAndShuffleConfig:
    * Whether to nod with electronic offsets by default: when the target stays
    * in the slit, at both positions, and the nod is short enough.
    */
-  def useElectronicOffsetting(posA: TelescopeConfig, posB: TelescopeConfig): UseElectronicOffsetting =
+  def useElectronicOffsetting(telescopeConfigA: TelescopeConfig, telescopeConfigB: TelescopeConfig): UseElectronicOffsetting =
     UseElectronicOffsetting(
-      posA.purpose === OffsetPurpose.Object &&
-        posB.purpose === OffsetPurpose.Object &&
-        posA.offset.distance(posB.offset).toMicroarcseconds <= GmosNodAndShuffle.MaxElectronicOffsetNodDistance.toMicroarcseconds
+      telescopeConfigA.purpose === OffsetPurpose.Object &&
+        telescopeConfigB.purpose === OffsetPurpose.Object &&
+        telescopeConfigA.offset.distance(telescopeConfigB.offset).toMicroarcseconds <= GmosNodAndShuffle.MaxElectronicOffsetNodDistance.toMicroarcseconds
     )
 
   private val PositionsPerCycle: Long = 2L
@@ -243,8 +243,8 @@ object GmosNodAndShuffleConfig:
   given Eq[GmosNodAndShuffleConfig] =
     Eq.by: c =>
       (
-        c.explicitPosA,
-        c.explicitPosB,
+        c.explicitTelescopeConfigA,
+        c.explicitTelescopeConfigB,
         c.explicitUseElectronicOffsetting,
         c.explicitShuffleOffset,
         c.explicitTimePerPosition,
@@ -252,12 +252,12 @@ object GmosNodAndShuffleConfig:
       )
 
   /** @group Optics */
-  val explicitPosA: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
-    Focus[GmosNodAndShuffleConfig](_.explicitPosA)
+  val explicitTelescopeConfigA: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitTelescopeConfigA)
 
   /** @group Optics */
-  val explicitPosB: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
-    Focus[GmosNodAndShuffleConfig](_.explicitPosB)
+  val explicitTelescopeConfigB: Lens[GmosNodAndShuffleConfig, Option[TelescopeConfigSpec]] =
+    Focus[GmosNodAndShuffleConfig](_.explicitTelescopeConfigB)
 
   /** @group Optics */
   val explicitUseElectronicOffsetting: Lens[GmosNodAndShuffleConfig, Option[UseElectronicOffsetting]] =
