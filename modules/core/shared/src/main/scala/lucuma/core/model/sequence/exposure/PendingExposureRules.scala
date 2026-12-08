@@ -4,7 +4,6 @@
 package lucuma.core.model.sequence.exposure
 
 import cats.syntax.all.*
-import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.ScorpioFilter
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.sequence.Step
@@ -52,9 +51,9 @@ object PendingExposureRules:
 
   // GMOS North and South differ only in their filter type and rules.  Imaging
   // exposures are science steps with neither a grating nor a focal plane unit;
-  // `ExposureRules` decides which of them to check for saturation.  In a nod &
-  // shuffle observation only science and dark steps nod and shuffle; its
-  // acquisition steps are science steps too, told apart by their class.
+  // `ExposureRules` decides which of them to check for saturation.  Not every
+  // step of a nod & shuffle observation nods and shuffles: see
+  // `GmosNodAndShuffle.appliesTo`.
   private def gmos[F](
     step:               Step[?],
     ctx:                Context,
@@ -66,10 +65,8 @@ object PendingExposureRules:
     subexposureRules:   List[ExposureRule],
     nodAndShuffleRules: List[ExposureRule]
   )(rules: Option[ExposureRules.GmosImaging[F]] => List[ExposureRule]): List[(TimeSpan, List[ExposureRule])] =
-    val isScience        = step.stepConfig === StepConfig.Science
-    val isAcquisition    = step.observeClass === ObserveClass.Acquisition
-    val isNodAndShuffled = (isScience && !isAcquisition) || step.stepConfig === StepConfig.Dark
-    ctx.gmosNodAndShuffle.filter(_ => isNodAndShuffled) match
+    val isScience = step.stepConfig === StepConfig.Science
+    ctx.gmosNodAndShuffle.filter(_ => GmosNodAndShuffle.appliesTo(step.stepConfig, step.observeClass)) match
       case Some(nodAndShuffle) =>
         List(
           GmosNodAndShuffle.subexposureTime(exposure) -> subexposureRules,

@@ -11,6 +11,7 @@ import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GmosBinning
 import lucuma.core.enums.GmosNorthDetector
 import lucuma.core.enums.GmosYBinning
+import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.OffsetPurpose
 import lucuma.core.enums.StepGuideState
 import lucuma.core.enums.UseElectronicOffsetting
@@ -18,16 +19,23 @@ import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.arb.ArbRefined
 import lucuma.core.math.syntax.int.*
+import lucuma.core.model.sequence.StepConfig
 import lucuma.core.model.sequence.TelescopeConfig
+import lucuma.core.model.sequence.arb.ArbStepConfig
 import lucuma.core.model.sequence.arb.ArbTelescopeConfig
 import lucuma.core.model.sequence.gmos.arb.*
 import lucuma.core.syntax.timespan.*
+import lucuma.core.util.Enumerated
+import lucuma.core.util.arb.ArbEnumerated
 import lucuma.core.util.arb.ArbNewType
 import monocle.law.discipline.*
 import munit.*
+import org.scalacheck.Prop.*
 
 final class GmosNodAndShuffleSuite extends DisciplineSuite:
+  import ArbEnumerated.given
   import ArbNewType.given
+  import ArbStepConfig.given
   import ArbTelescopeConfig.given
   import ArbGmosNodAndShuffle.given
   import ArbRefined.given
@@ -90,3 +98,14 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
     assertEquals(nodAndShuffle().exposureTime(90.secTimeSpan), 1800.secTimeSpan)
     assertEquals(nodAndShuffle().elapsedTime(90.secTimeSpan), 2160.secTimeSpan)
     assertEquals(nodAndShuffle(useElectronicOffsetting = UseElectronicOffsetting.True).elapsedTime(90.secTimeSpan), 2032.secTimeSpan)
+
+  test("only science and dark steps nod and shuffle"):
+    assert(GmosNodAndShuffle.appliesTo(StepConfig.Science, ObserveClass.Science))
+    assert(!GmosNodAndShuffle.appliesTo(StepConfig.Science, ObserveClass.Acquisition))
+    assert(!GmosNodAndShuffle.appliesTo(StepConfig.Bias, ObserveClass.DayCal))
+    Enumerated[ObserveClass].all.foreach: observeClass =>
+      assert(GmosNodAndShuffle.appliesTo(StepConfig.Dark, observeClass))
+
+  property("flats and arcs are taken without nod & shuffle"):
+    forAll: (gcal: StepConfig.Gcal, observeClass: ObserveClass) =>
+      assert(!GmosNodAndShuffle.appliesTo(gcal, observeClass))
