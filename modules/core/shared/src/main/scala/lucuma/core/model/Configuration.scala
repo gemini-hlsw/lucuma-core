@@ -116,10 +116,11 @@ object Configuration:
         case (Flamingos2LongSlit(d1),    Flamingos2LongSlit(d2)) => d1 === d2
         case (Flamingos2Mos(d1),         Flamingos2Mos(d2))      => d1 === d2
         case (GhostIfu(r1),              GhostIfu(r2))           => r1 === r2
-        case (GmosNorthLongSlit(g1),     GmosNorthLongSlit(g2))  => g1 === g2
-        case (GmosNorthMos(g1),          GmosNorthMos(g2))       => g1 === g2
-        case (GmosSouthLongSlit(g1),     GmosSouthLongSlit(g2))  => g1 === g2
-        case (GmosSouthMos(g1),          GmosSouthMos(g2))       => g1 === g2
+
+        case (GmosNorthLongSlit(g1, n1), GmosNorthLongSlit(g2, n2)) => g1 === g2 && n1 === n2
+        case (GmosNorthMos(g1, n1),      GmosNorthMos(g2, n2))      => g1 === g2 && n1 === n2
+        case (GmosSouthLongSlit(g1, n1), GmosSouthLongSlit(g2, n2)) => g1 === g2 && n1 === n2
+        case (GmosSouthMos(g1, n1),      GmosSouthMos(g2, n2))      => g1 === g2 && n1 === n2
 
         // The focal plane unit is part of the configuration because it decides the field
         // and, with two slits, how much of the spectrum the blocking filter leaves.
@@ -189,12 +190,12 @@ object Configuration:
     case class GhostIfu(resolutionMode: GhostResolutionMode) extends ObservingMode(ObservingModeType.GhostIfu, Radii.GhostIfu)
     case class GmosNorthIfu(grating: GmosNorthGrating, fpu: GmosNorthIfuFpu) extends ObservingMode(ObservingModeType.GmosNorthIfu, Radii.gmosIfu(fpu.fieldWidth))
     case class GmosNorthImaging(filters: List[GmosNorthFilter]) extends ObservingMode(ObservingModeType.GmosNorthImaging, Radii.GmosImaging)
-    case class GmosNorthLongSlit(grating: GmosNorthGrating) extends ObservingMode(ObservingModeType.GmosNorthLongSlit, Radii.GmosLongSlit)
-    case class GmosNorthMos(grating: GmosNorthGrating) extends ObservingMode(ObservingModeType.GmosNorthMos, Radii.GmosMos)
+    case class GmosNorthLongSlit(grating: GmosNorthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosNorthLongSlit, Radii.GmosLongSlit)
+    case class GmosNorthMos(grating: GmosNorthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosNorthMos, Radii.GmosMos)
     case class GmosSouthIfu(grating: GmosSouthGrating, fpu: GmosSouthIfuFpu) extends ObservingMode(ObservingModeType.GmosSouthIfu, Radii.gmosIfu(fpu.fieldWidth))
     case class GmosSouthImaging(filters: List[GmosSouthFilter]) extends ObservingMode(ObservingModeType.GmosSouthImaging, Radii.GmosImaging)
-    case class GmosSouthLongSlit(grating: GmosSouthGrating) extends ObservingMode(ObservingModeType.GmosSouthLongSlit, Radii.GmosLongSlit)
-    case class GmosSouthMos(grating: GmosSouthGrating) extends ObservingMode(ObservingModeType.GmosSouthMos, Radii.GmosMos)
+    case class GmosSouthLongSlit(grating: GmosSouthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosSouthLongSlit, Radii.GmosLongSlit)
+    case class GmosSouthMos(grating: GmosSouthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosSouthMos, Radii.GmosMos)
     case class GnirsLongSlit(grating: GnirsGrating, camera: GnirsCamera, prism: GnirsPrism) extends ObservingMode(ObservingModeType.GnirsLongSlit, Radii.gnirsLongSlit(camera, prism))
     case class GnirsIfu(grating: GnirsGrating, fpu: GnirsFpuIfu) extends ObservingMode(ObservingModeType.GnirsIfu, Radii.gnirsIfu(fpu))
     case class GnirsImaging(camera: GnirsCamera, filters: List[GnirsFilter]) extends ObservingMode(ObservingModeType.GnirsImaging, Radii.gnirsImaging(camera, filters))

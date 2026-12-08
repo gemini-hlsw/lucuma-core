@@ -81,17 +81,23 @@ trait ArbConfiguration:
 
   given Arbitrary[ObservingMode.GmosNorthLongSlit] =
     Arbitrary:
-      arbitrary[GmosNorthGrating].map(ObservingMode.GmosNorthLongSlit.apply)
+      for
+        g <- arbitrary[GmosNorthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosNorthLongSlit(g, n)
 
   given Cogen[ObservingMode.GmosNorthLongSlit] =
-    Cogen[GmosNorthGrating].contramap(_.grating)
+    Cogen[(GmosNorthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthMos] =
     Arbitrary:
-      arbitrary[GmosNorthGrating].map(ObservingMode.GmosNorthMos.apply)
+      for
+        g <- arbitrary[GmosNorthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosNorthMos(g, n)
 
   given Cogen[ObservingMode.GmosNorthMos] =
-    Cogen[GmosNorthGrating].contramap(_.grating)
+    Cogen[(GmosNorthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthIfu] =
     Arbitrary:
@@ -115,17 +121,23 @@ trait ArbConfiguration:
 
   given Arbitrary[ObservingMode.GmosSouthLongSlit] =
     Arbitrary:
-      arbitrary[GmosSouthGrating].map(ObservingMode.GmosSouthLongSlit.apply)
+      for
+        g <- arbitrary[GmosSouthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosSouthLongSlit(g, n)
 
   given Cogen[ObservingMode.GmosSouthLongSlit] =
-    Cogen[GmosSouthGrating].contramap(_.grating)
+    Cogen[(GmosSouthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosSouthMos] =
     Arbitrary:
-      arbitrary[GmosSouthGrating].map(ObservingMode.GmosSouthMos.apply)
+      for
+        g <- arbitrary[GmosSouthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosSouthMos(g, n)
 
   given Cogen[ObservingMode.GmosSouthMos] =
-    Cogen[GmosSouthGrating].contramap(_.grating)
+    Cogen[(GmosSouthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthImaging] =
     Arbitrary:
