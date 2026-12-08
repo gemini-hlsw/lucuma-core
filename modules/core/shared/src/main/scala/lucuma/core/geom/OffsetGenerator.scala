@@ -161,18 +161,17 @@ object OffsetGenerator {
 
   /**
    * A fixed 2×2 or 3×3 grid of positions spaced by `stepP` and `stepQ` around
-   * `center`. The center comes first when `includeCenter` is set, then the
+   * `center`. The center comes first when the shape includes it, then the
    * outer ring clockwise on the sky plot from the largest p and q corner, so
    * every move, including the wrap, is a single step. Steps are used as
    * magnitudes. On a 2×2 an odd number of microarcseconds in a step leaves the
    * grid half a microarcsecond off `center`.
    */
   case class FixedGrid(
-    shape:         FixedGridShape,
-    stepP:         Angle,
-    stepQ:         Angle,
-    center:        Offset  = Offset.Zero,
-    includeCenter: Boolean = false
+    shape:  FixedGridShape,
+    stepP:  Angle,
+    stepQ:  Angle,
+    center: Offset = Offset.Zero
   ) extends OffsetGenerator derives Eq:
 
     lazy val positions: NonEmptyList[Offset] = {
@@ -186,7 +185,7 @@ object OffsetGenerator {
         FixedGrid.ring(shape).map: (c, r) =>
           center + Offset.signedMicroarcseconds.reverseGet((p0 - dp * c, q0 - dq * r))
 
-      if includeCenter then NonEmptyList(center, ring) else NonEmptyList.fromListUnsafe(ring)
+      if shape.centered then NonEmptyList(center, ring) else NonEmptyList.fromListUnsafe(ring)
     }
 
     def generate[F[_]: {Monad, CatsRandom}](count: PosInt): F[NonEmptyList[Offset]] =
@@ -198,16 +197,15 @@ object OffsetGenerator {
     // (column, row) cells; column 0 is the largest p, row 0 the largest q.
     private def ring(shape: FixedGridShape): List[(Int, Int)] =
       shape match
-        case FixedGridShape.TwoByTwo     =>
+        case FixedGridShape.TwoByTwo | FixedGridShape.TwoByTwoCenter =>
           List((0, 0), (1, 0), (1, 1), (0, 1))
-        case FixedGridShape.ThreeByThree =>
+        case FixedGridShape.ThreeByThree                             =>
           List((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1))
 
-    val shape: Lens[FixedGrid, FixedGridShape]  = GenLens[FixedGrid](_.shape)
-    val stepP: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepP)
-    val stepQ: Lens[FixedGrid, Angle]           = GenLens[FixedGrid](_.stepQ)
-    val center: Lens[FixedGrid, Offset]         = GenLens[FixedGrid](_.center)
-    val includeCenter: Lens[FixedGrid, Boolean] = GenLens[FixedGrid](_.includeCenter)
+    val shape: Lens[FixedGrid, FixedGridShape] = GenLens[FixedGrid](_.shape)
+    val stepP: Lens[FixedGrid, Angle]          = GenLens[FixedGrid](_.stepP)
+    val stepQ: Lens[FixedGrid, Angle]          = GenLens[FixedGrid](_.stepQ)
+    val center: Lens[FixedGrid, Offset]        = GenLens[FixedGrid](_.center)
 
   val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
   val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
@@ -237,10 +235,10 @@ object OffsetGenerator {
       case _                     => none
     } { c => o =>
       o match
-        case Random(s, _)                 => Random(s, c)
-        case Spiral(s, _)                 => Spiral(s, c)
-        case g @ FixedGrid(_, _, _, _, _) => g.copy(center = c)
-        case i                            => i
+        case Random(s, _)              => Random(s, c)
+        case Spiral(s, _)              => Spiral(s, c)
+        case g @ FixedGrid(_, _, _, _) => g.copy(center = c)
+        case i                         => i
     }
 
   given Eq[OffsetGenerator] with
