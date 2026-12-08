@@ -23,22 +23,22 @@ import monocle.Lens
  * rows.  A cycle visits B, A, A, B, a sub-exposure of half the step's exposure
  * time at each, so it exposes for the step's exposure time at each position.
  *
- * @param posA          nod position A: its offset, whether to guide there and
- *                      whether it is on the object or on sky
- * @param posB          nod position B, as for `posA`
- * @param shuffleOffset shuffle distance in unbinned detector rows
- * @param shuffleCycles number of nod cycles in an exposure
+ * @param telescopeConfigA nod position A: its offset, whether to guide there
+ *                         and whether it is on the object or on sky
+ * @param telescopeConfigB nod position B, as for `telescopeConfigA`
+ * @param shuffleOffset    shuffle distance in unbinned detector rows
+ * @param shuffleCycles    number of nod cycles in an exposure
  */
 final case class GmosNodAndShuffle(
-  posA:                    TelescopeConfig,
-  posB:                    TelescopeConfig,
+  telescopeConfigA:        TelescopeConfig,
+  telescopeConfigB:        TelescopeConfig,
   useElectronicOffsetting: UseElectronicOffsetting,
   shuffleOffset:           PosInt,
   shuffleCycles:           PosInt
 ):
 
   def nodDistance: Angle =
-    posA.offset.distance(posB.offset)
+    telescopeConfigA.offset.distance(telescopeConfigB.offset)
 
   /**
    * Whether the nod is short enough for electronic offsetting, regardless of
@@ -111,15 +111,15 @@ object GmosNodAndShuffle:
     Option.when(rows > 0 && binned <= Int.MaxValue)(binned.toInt).flatMap(PosInt.from(_).toOption)
 
   given Eq[GmosNodAndShuffle] =
-    Eq.by(x => (x.posA, x.posB, x.useElectronicOffsetting, x.shuffleOffset, x.shuffleCycles))
+    Eq.by(x => (x.telescopeConfigA, x.telescopeConfigB, x.useElectronicOffsetting, x.shuffleOffset, x.shuffleCycles))
 
   /** @group Optics */
-  val posA: Lens[GmosNodAndShuffle, TelescopeConfig] =
-    Focus[GmosNodAndShuffle](_.posA)
+  val telescopeConfigA: Lens[GmosNodAndShuffle, TelescopeConfig] =
+    Focus[GmosNodAndShuffle](_.telescopeConfigA)
 
   /** @group Optics */
-  val posB: Lens[GmosNodAndShuffle, TelescopeConfig] =
-    Focus[GmosNodAndShuffle](_.posB)
+  val telescopeConfigB: Lens[GmosNodAndShuffle, TelescopeConfig] =
+    Focus[GmosNodAndShuffle](_.telescopeConfigB)
 
   /** @group Optics */
   val useElectronicOffsetting: Lens[GmosNodAndShuffle, UseElectronicOffsetting] =

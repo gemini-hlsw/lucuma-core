@@ -23,17 +23,17 @@ trait ArbGmosNodAndShuffleConfig:
   given Arbitrary[GmosNodAndShuffleConfig] =
     Arbitrary:
       for
-        posA                    <- arbitrary[Option[TelescopeConfigSpec]]
-        posB                    <- arbitrary[Option[TelescopeConfigSpec]]
+        telescopeConfigA        <- arbitrary[Option[TelescopeConfigSpec]]
+        telescopeConfigB        <- arbitrary[Option[TelescopeConfigSpec]]
         useElectronicOffsetting <- arbitrary[Option[Boolean]].map(_.map(UseElectronicOffsetting(_)))
         shuffleOffset           <- arbitrary[Option[PosInt]]
         timePerPosition         <- arbitrary[Option[TimeSpan]]
         shuffleCycles           <- arbitrary[Option[PosInt]]
-      yield GmosNodAndShuffleConfig(posA, posB, useElectronicOffsetting, shuffleOffset, timePerPosition, shuffleCycles)
+      yield GmosNodAndShuffleConfig(telescopeConfigA, telescopeConfigB, useElectronicOffsetting, shuffleOffset, timePerPosition, shuffleCycles)
 
   given Cogen[GmosNodAndShuffleConfig] =
     Cogen[(Option[TelescopeConfigSpec], Option[TelescopeConfigSpec], Option[Boolean], Option[PosInt], Option[TimeSpan], Option[PosInt])]
       .contramap: c =>
-        (c.explicitPosA, c.explicitPosB, c.explicitUseElectronicOffsetting.map(_.value), c.explicitShuffleOffset, c.explicitTimePerPosition, c.explicitShuffleCycles)
+        (c.explicitTelescopeConfigA, c.explicitTelescopeConfigB, c.explicitUseElectronicOffsetting.map(_.value), c.explicitShuffleOffset, c.explicitTimePerPosition, c.explicitShuffleCycles)
 
 object ArbGmosNodAndShuffleConfig extends ArbGmosNodAndShuffleConfig

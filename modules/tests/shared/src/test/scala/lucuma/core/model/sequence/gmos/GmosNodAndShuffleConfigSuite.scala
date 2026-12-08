@@ -36,8 +36,8 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   import ArbTimeSpan.given
 
   checkAll("Eq[GmosNodAndShuffleConfig]",                             EqTests[GmosNodAndShuffleConfig].eqv)
-  checkAll("GmosNodAndShuffleConfig.explicitPosA",                    LensTests(GmosNodAndShuffleConfig.explicitPosA))
-  checkAll("GmosNodAndShuffleConfig.explicitPosB",                    LensTests(GmosNodAndShuffleConfig.explicitPosB))
+  checkAll("GmosNodAndShuffleConfig.explicitTelescopeConfigA",        LensTests(GmosNodAndShuffleConfig.explicitTelescopeConfigA))
+  checkAll("GmosNodAndShuffleConfig.explicitTelescopeConfigB",        LensTests(GmosNodAndShuffleConfig.explicitTelescopeConfigB))
   checkAll("GmosNodAndShuffleConfig.explicitUseElectronicOffsetting", LensTests(GmosNodAndShuffleConfig.explicitUseElectronicOffsetting))
   checkAll("GmosNodAndShuffleConfig.explicitShuffleOffset",           LensTests(GmosNodAndShuffleConfig.explicitShuffleOffset))
   checkAll("GmosNodAndShuffleConfig.explicitTimePerPosition",         LensTests(GmosNodAndShuffleConfig.explicitTimePerPosition))
@@ -66,7 +66,7 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   // What picking a preset writes: its positions, explicitly.
   private def picked(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle] = none): GmosNodAndShuffleConfig =
     GmosNodAndShuffleConfig.positions(preset, mask).fold(fail(s"no positions for $preset")): (a, b) =>
-      Default.copy(explicitPosA = spec(a), explicitPosB = spec(b))
+      Default.copy(explicitTelescopeConfigA = spec(a), explicitTelescopeConfigB = spec(b))
 
   private def resolved(
     config:   GmosNodAndShuffleConfig,
@@ -140,9 +140,9 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
     val band: MosNodAndShuffle = MosNodAndShuffle.BandShuffle(700, 2, 700, 0)
     val config: GmosNodAndShuffleConfig =
       Default.copy(
-        explicitPosA          = spec(onObject(-1)),
-        explicitPosB          = spec(onObject(1)),
-        explicitShuffleOffset = PosInt.unsafeFrom(700).some
+        explicitTelescopeConfigA = spec(onObject(-1)),
+        explicitTelescopeConfigB = spec(onObject(1)),
+        explicitShuffleOffset    = PosInt.unsafeFrom(700).some
       )
     assertEquals(
       resolved(config, GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit, band.some),
@@ -184,9 +184,9 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   test("explicit values replace the defaults"):
     val config: GmosNodAndShuffleConfig =
       Default.copy(
-        explicitPosA          = TelescopeConfigSpec(offset(0, -1), StepGuideState.Enabled, none).some,
-        explicitPosB          = TelescopeConfigSpec(offset(0, 1), StepGuideState.Enabled, none).some,
-        explicitShuffleOffset = PosInt.unsafeFrom(696).some
+        explicitTelescopeConfigA = TelescopeConfigSpec(offset(0, -1), StepGuideState.Enabled, none).some,
+        explicitTelescopeConfigB = TelescopeConfigSpec(offset(0, 1), StepGuideState.Enabled, none).some,
+        explicitShuffleOffset    = PosInt.unsafeFrom(696).some
       )
     // A ±1" nod on the object defaults to electronic offsetting.
     assertEquals(resolved(config), expected(onObject(-1), onObject(1), true, 696, 8))
@@ -194,7 +194,7 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   test("a short nod to sky is not electronic"):
     val sky: TelescopeConfig = TelescopeConfig(offset(0, 1), StepGuideState.Disabled, OffsetPurpose.Sky)
     val config: GmosNodAndShuffleConfig =
-      Default.copy(explicitPosA = spec(TelescopeConfig.Default), explicitPosB = spec(sky))
+      Default.copy(explicitTelescopeConfigA = spec(TelescopeConfig.Default), explicitTelescopeConfigB = spec(sky))
     assertEquals(resolved(config), expected(TelescopeConfig.Default, sky, false, 1392, 7))
 
   // 1200 s / (2 x 30 s + 36 s) = 12.5

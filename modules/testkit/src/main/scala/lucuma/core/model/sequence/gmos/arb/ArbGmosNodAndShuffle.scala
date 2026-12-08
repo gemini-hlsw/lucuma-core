@@ -22,17 +22,17 @@ trait ArbGmosNodAndShuffle {
 
   given Arbitrary[GmosNodAndShuffle] = Arbitrary(
     for {
-      posA                    <- arbitrary[TelescopeConfig]
-      posB                    <- arbitrary[TelescopeConfig]
+      telescopeConfigA        <- arbitrary[TelescopeConfig]
+      telescopeConfigB        <- arbitrary[TelescopeConfig]
       useElectronicOffsetting <- arbitrary[UseElectronicOffsetting]
       shuffleOffset           <- arbitrary[PosInt]
       shuffleCycles           <- arbitrary[PosInt]
-    } yield GmosNodAndShuffle(posA, posB, useElectronicOffsetting, shuffleOffset, shuffleCycles)
+    } yield GmosNodAndShuffle(telescopeConfigA, telescopeConfigB, useElectronicOffsetting, shuffleOffset, shuffleCycles)
   )
 
   given Cogen[GmosNodAndShuffle] =
     Cogen[(TelescopeConfig, TelescopeConfig, UseElectronicOffsetting, PosInt, PosInt)].contramap(g =>
-      (g.posA, g.posB, g.useElectronicOffsetting, g.shuffleOffset, g.shuffleCycles)
+      (g.telescopeConfigA, g.telescopeConfigB, g.useElectronicOffsetting, g.shuffleOffset, g.shuffleCycles)
     )
 }
 

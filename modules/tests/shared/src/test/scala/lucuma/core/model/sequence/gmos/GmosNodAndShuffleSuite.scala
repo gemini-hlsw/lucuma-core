@@ -41,8 +41,8 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
   import ArbRefined.given
 
   checkAll("Eq[GmosNodAndShuffle]",                     EqTests[GmosNodAndShuffle].eqv)
-  checkAll("GmosNodAndShuffle.posA",                    LensTests(GmosNodAndShuffle.posA))
-  checkAll("GmosNodAndShuffle.posB",                    LensTests(GmosNodAndShuffle.posB))
+  checkAll("GmosNodAndShuffle.telescopeConfigA",        LensTests(GmosNodAndShuffle.telescopeConfigA))
+  checkAll("GmosNodAndShuffle.telescopeConfigB",        LensTests(GmosNodAndShuffle.telescopeConfigB))
   checkAll("GmosNodAndShuffle.useElectronicOffsetting", LensTests(GmosNodAndShuffle.useElectronicOffsetting))
   checkAll("GmosNodAndShuffle.shuffleOffset",           LensTests(GmosNodAndShuffle.shuffleOffset))
   checkAll("GmosNodAndShuffle.shuffleCycles",           LensTests(GmosNodAndShuffle.shuffleCycles))
@@ -67,7 +67,7 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
   test("a nod position can be an unguided sky position"):
     val sky = position(15, OffsetPurpose.Sky)
     assertEquals(sky.guiding, StepGuideState.Disabled)
-    assertEquals(GmosNodAndShuffle.posB.replace(sky)(nodAndShuffle()).posB, sky)
+    assertEquals(GmosNodAndShuffle.telescopeConfigB.replace(sky)(nodAndShuffle()).telescopeConfigB, sky)
 
   test("electronic offsetting follows nods of up to 2 arcsec"):
     assert(nodAndShuffle(q = 2).allowsElectronicOffsetting)
