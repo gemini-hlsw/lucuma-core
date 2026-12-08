@@ -370,8 +370,8 @@ object AgsParams:
     private def supportedFpu(fpu: Either[GmosNorthFpu, GmosSouthFpu]): Boolean =
       fpu.fold(_.fpuType, _.fpuType) match
         case GmosFpuType.LongSlit | GmosFpuType.NodAndShuffle => true
-        case GmosFpuType.Ifu                       => false
-        case GmosFpuType.MOS                       => false
+        case GmosFpuType.Ifu                                  => false
+        case GmosFpuType.MOS                                  => false
 
   // GMOS MOS. use as the science are the MOS outline.
   case class GmosMos private (
