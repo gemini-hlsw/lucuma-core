@@ -8,8 +8,10 @@ import cats.syntax.all.*
 import eu.timepit.refined.cats.*
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GmosYBinning
+import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
+import lucuma.core.model.sequence.StepConfig
 import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.util.TimeSpan
 import monocle.Focus
@@ -82,6 +84,16 @@ object GmosNodAndShuffle:
    */
   def subexposureTime(exposure: TimeSpan): TimeSpan =
     TimeSpan.unsafeFromMicroseconds(exposure.toMicroseconds / SubexposuresPerPosition)
+
+  /**
+   * Whether a step of a nod & shuffle observation nods and shuffles.  Its
+   * science and dark steps do.  Its acquisition steps, which are science steps
+   * too and are told apart by their class, and its flats and arcs are taken as
+   * plain exposures.
+   */
+  def appliesTo(stepConfig: StepConfig, observeClass: ObserveClass): Boolean =
+    (stepConfig === StepConfig.Science && observeClass =!= ObserveClass.Acquisition) ||
+      stepConfig === StepConfig.Dark
 
   /** Longest nod that electronic offsetting can follow. */
   val MaxElectronicOffsetNodDistance: Angle =
