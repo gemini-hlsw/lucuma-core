@@ -7,6 +7,7 @@ package enums
 
 import lucuma.core.util.Enumerated
 
-enum FixedGridShape(val tag: String, val size: Int) derives Enumerated:
-  case TwoByTwo     extends FixedGridShape("two_by_two", 2)
-  case ThreeByThree extends FixedGridShape("three_by_three", 3)
+enum FixedGridShape(val tag: String, val size: Int, val centered: Boolean) derives Enumerated:
+  case TwoByTwo       extends FixedGridShape("two_by_two", 2, false)
+  case TwoByTwoCenter extends FixedGridShape("two_by_two_center", 2, true)
+  case ThreeByThree   extends FixedGridShape("three_by_three", 3, true)

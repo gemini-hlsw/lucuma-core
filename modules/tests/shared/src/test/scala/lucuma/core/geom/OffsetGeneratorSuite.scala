@@ -90,13 +90,8 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
   def arcsec(p: Int, q: Int): Offset =
     offset(p * 1_000_000L, q * 1_000_000L)
 
-  def fixedGrid(
-    shape:         FixedGridShape,
-    step:          Int,
-    c:             Offset,
-    includeCenter: Boolean = false
-  ): OffsetGenerator.FixedGrid =
-    OffsetGenerator.FixedGrid(shape, step.arcsec, step.arcsec, c, includeCenter)
+  def fixedGrid(shape: FixedGridShape, step: Int, c: Offset): OffsetGenerator.FixedGrid =
+    OffsetGenerator.FixedGrid(shape, step.arcsec, step.arcsec, c)
 
   def ring3x3(p: Int, q: Int, s: Int): List[Offset] =
     List(
@@ -112,21 +107,17 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
     ("Flamingos 2 extended source", 0, 0, 10)
   ).foreach: (name, p, q, s) =>
     test(s"fixed grid 3x3 plus center $name"):
-      fixedGrid(FixedGridShape.ThreeByThree, s, arcsec(p, q), includeCenter = true)
+      fixedGrid(FixedGridShape.ThreeByThree, s, arcsec(p, q))
         .generate[IO](9.refined)
         .map: offsets =>
           assertEquals(offsets.toList, arcsec(p, q) :: ring3x3(p, q, s))
-
-  test("fixed grid 3x3 without center is the ring"):
-    fixedGrid(FixedGridShape.ThreeByThree, 15, Offset.Zero).generate[IO](8.refined).map: offsets =>
-      assertEquals(offsets.toList, ring3x3(0, 0, 15))
 
   test("fixed grid 2x2 GNIRS standard star"):
     fixedGrid(FixedGridShape.TwoByTwo, 6, arcsec(3, 0)).generate[IO](4.refined).map: offsets =>
       assertEquals(offsets.toList, List(arcsec(6, 3), arcsec(0, 3), arcsec(0, -3), arcsec(6, -3)))
 
   test("fixed grid 2x2 plus center"):
-    fixedGrid(FixedGridShape.TwoByTwo, 2, Offset.Zero, includeCenter = true).generate[IO](5.refined).map: offsets =>
+    fixedGrid(FixedGridShape.TwoByTwoCenter, 2, Offset.Zero).generate[IO](5.refined).map: offsets =>
       assertEquals(
         offsets.toList,
         List(Offset.Zero, arcsec(1, 1), arcsec(-1, 1), arcsec(-1, -1), arcsec(1, -1))
@@ -138,7 +129,7 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
     assertEquals(neg.positions, pos.positions)
 
   test("fixed grid wraps when count exceeds the grid"):
-    val g = fixedGrid(FixedGridShape.TwoByTwo, 2, Offset.Zero, includeCenter = true)
+    val g = fixedGrid(FixedGridShape.TwoByTwoCenter, 2, Offset.Zero)
     g.generate[IO](12.refined).map: offsets =>
       val ps = g.positions.toList
       assertEquals(offsets.toList, ps ++ ps ++ ps.take(2))

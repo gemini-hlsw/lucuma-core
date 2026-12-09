@@ -17,13 +17,13 @@ trait ArbOffsetGenerator:
   import ArbOffset.given
 
   val genRandomOffsetGenerator: Gen[OffsetGenerator.Random] =
-    for 
+    for
       size   <- arbitrary[Angle]
       center <- arbitrary[Offset]
     yield OffsetGenerator.Random(size, center)
 
   val genSpiralOffsetGenerator: Gen[OffsetGenerator.Spiral] =
-    for 
+    for
       size   <- arbitrary[Angle]
       center <- arbitrary[Offset]
     yield OffsetGenerator.Spiral(size, center)
@@ -36,12 +36,11 @@ trait ArbOffsetGenerator:
 
   val genFixedGridOffsetGenerator: Gen[OffsetGenerator.FixedGrid] =
     for
-      shape         <- arbitrary[FixedGridShape]
-      stepP         <- arbitrary[Angle]
-      stepQ         <- arbitrary[Angle]
-      center        <- arbitrary[Offset]
-      includeCenter <- arbitrary[Boolean]
-    yield OffsetGenerator.FixedGrid(shape, stepP, stepQ, center, includeCenter)
+      shape  <- arbitrary[FixedGridShape]
+      stepP  <- arbitrary[Angle]
+      stepQ  <- arbitrary[Angle]
+      center <- arbitrary[Offset]
+    yield OffsetGenerator.FixedGrid(shape, stepP, stepQ, center)
 
   val genOffsetGenerator: Gen[OffsetGenerator] =
     Gen.oneOf(
@@ -64,8 +63,8 @@ trait ArbOffsetGenerator:
     Cogen[(Offset, Offset)].contramap(r => (r.cornerA, r.cornerB))
 
   given Cogen[OffsetGenerator.FixedGrid] =
-    Cogen[(FixedGridShape, Angle, Angle, Offset, Boolean)].contramap(g =>
-      (g.shape, g.stepP, g.stepQ, g.center, g.includeCenter)
+    Cogen[(FixedGridShape, Angle, Angle, Offset)].contramap(g =>
+      (g.shape, g.stepP, g.stepQ, g.center)
     )
 
   given Cogen[OffsetGenerator] =
