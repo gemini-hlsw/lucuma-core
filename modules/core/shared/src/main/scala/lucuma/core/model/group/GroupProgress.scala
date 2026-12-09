@@ -10,26 +10,39 @@ import eu.timepit.refined.types.numeric.NonNegInt
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GroupConstraintViolationCode
 import lucuma.core.enums.GroupStatus
-import lucuma.core.util.TimestampInterval
 
 /**
  * A group's progress toward satisfying its constraints, with the information
  * relevant to each status.
- *
- * Where they apply, `completed` counts the group's complete elements that
- * count toward it (a subgroup counts as one element) and `required` is how
- * many it needs.  An ordered group's elements after the first `required`
- * don't count, nor do an unordered group's completions after it is complete.
- *
- * `waived` are the waivers that accept violations of the group's constraints
- * that would otherwise have made it unschedulable.  An ongoing, complete or
- * unschedulable group may have them.  An empty or pending group, which has
- * completed nothing, has none.
  */
 sealed trait GroupProgress:
   def status: GroupStatus
 
+  /**
+   * The number of the group's complete elements that count toward it (a
+   * subgroup counts as one element), out of the `required` that every status
+   * but empty carries.  An ordered group's elements after the first
+   * `required` don't count, nor do an unordered group's completions after it
+   * is complete.  Zero for an empty or pending group.
+   */
+  def completed: NonNegInt
+
+  /**
+   * The waivers that accept violations of the group's constraints that would
+   * otherwise have made it unschedulable.  Only an ongoing, complete or
+   * unschedulable group may have them.
+   */
   def waived: List[GroupConstraintWaiver]
+
+  /**
+   * The violations of the group's constraints that its own settings let pass,
+   * so that no waiver is needed for them: for now, the minimum and maximum
+   * interval violations of a group whose intervals aren't strict.  They are
+   * reported, but don't make the group unschedulable.  A violation that a
+   * waiver accepts is listed by its waiver in `waived` instead.  Only an
+   * ongoing, complete or unschedulable group may have them.
+   */
+  def permitted: List[GroupConstraintViolation]
 
 object GroupProgress:
 
@@ -41,14 +54,18 @@ object GroupProgress:
    */
   case object Empty extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Empty
+    override def completed: NonNegInt = NonNegInt.MinValue
     override def waived: List[GroupConstraintWaiver] = Nil
+    override def permitted: List[GroupConstraintViolation] = Nil
 
   /** Nothing has started, so nothing is complete. */
   final case class Pending(
     required: PosInt
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Pending
+    override def completed: NonNegInt = NonNegInt.MinValue
     override def waived: List[GroupConstraintWaiver] = Nil
+    override def permitted: List[GroupConstraintViolation] = Nil
 
   /**
    * Execution has started, and fewer elements are complete than the group
@@ -58,45 +75,39 @@ object GroupProgress:
    * that minimum and may still take an extra observation.
    *
    * `nextWindow` is set when the group's constraints restrict when the next
-   * element may be observed, given the completions so far.  Its `start` is
-   * the earliest time the element may *start*, per the minimum interval.  Its
-   * `end` is the latest time it may *finish*, per the maximum interval or the
-   * end of the night for a same-night group, or `Timestamp.Max` when there is
-   * no such limit.  Fitting the observation between the two (say, by its time
-   * estimate) is left to the scheduler.
-   *
-   * The window reflects only the group's own constraints.  The program's
-   * active period and each observation's timing windows also apply, and are
-   * left to the scheduler to combine with it.
+   * element may be observed, given the completions so far.
    */
   final case class Ongoing(
     completed:  NonNegInt,
     required:   PosInt,
-    nextWindow: Option[TimestampInterval],
-    override val waived: List[GroupConstraintWaiver] = Nil
+    nextWindow: Option[GroupWindow],
+    override val waived: List[GroupConstraintWaiver] = Nil,
+    override val permitted: List[GroupConstraintViolation] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Ongoing
 
   /**
    * At least as many elements are complete as the group requires, and every
-   * constraint is met, or its violations waived.
+   * constraint is met, or its violations waived or permitted.
    */
   final case class Complete(
     completed: NonNegInt,
     required:  PosInt,
-    override val waived: List[GroupConstraintWaiver] = Nil
+    override val waived: List[GroupConstraintWaiver] = Nil,
+    override val permitted: List[GroupConstraintViolation] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Complete
 
   /**
    * The group can no longer be completed, for the given reasons: its
-   * `violations` of its constraints that no waiver accepts.
+   * `violations` of its constraints that are neither waived nor permitted.
    */
   final case class Unschedulable(
     completed:  NonNegInt,
     required:   PosInt,
     violations: NonEmptyList[GroupConstraintViolation],
-    override val waived: List[GroupConstraintWaiver] = Nil
+    override val waived: List[GroupConstraintWaiver] = Nil,
+    override val permitted: List[GroupConstraintViolation] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Unschedulable
 

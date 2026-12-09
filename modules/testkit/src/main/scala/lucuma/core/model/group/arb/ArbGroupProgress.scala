@@ -9,11 +9,7 @@ import eu.timepit.refined.scalacheck.all.*
 import eu.timepit.refined.types.numeric.NonNegInt
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GroupStatus
-import lucuma.core.util.Timestamp
-import lucuma.core.util.TimestampInterval
 import lucuma.core.util.arb.ArbEnumerated
-import lucuma.core.util.arb.ArbTimestamp
-import lucuma.core.util.arb.ArbTimestampInterval
 import org.scalacheck.Arbitrary
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Cogen
@@ -25,17 +21,7 @@ trait ArbGroupProgress:
   import ArbEnumerated.given
   import ArbGroupConstraintViolation.given
   import ArbGroupConstraintWaiver.given
-  import ArbTimestamp.given
-  import ArbTimestampInterval.given
-
-  // Windows with no end of their own as well as bounded ones.
-  private val genNextWindow: Gen[Option[TimestampInterval]] =
-    Gen.option(
-      Gen.oneOf(
-        arbitrary[Timestamp].map(TimestampInterval.from),
-        arbitrary[TimestampInterval]
-      )
-    )
+  import ArbGroupWindow.given
 
   private val genViolations: Gen[NonEmptyList[GroupConstraintViolation]] =
     for
@@ -46,15 +32,25 @@ trait ArbGroupProgress:
   private val genWaived: Gen[List[GroupConstraintWaiver]] =
     Gen.listOfN(2, arbitrary[GroupConstraintWaiver]).flatMap(Gen.someOf(_)).map(_.toList)
 
+  private val genPermitted: Gen[List[GroupConstraintViolation]] =
+    Gen.listOfN(2, arbitrary[GroupConstraintViolation]).flatMap(Gen.someOf(_)).map(_.toList)
+
   given Arbitrary[GroupProgress] =
     Arbitrary:
       for
         c  <- arbitrary[NonNegInt]
         r  <- arbitrary[PosInt]
-        w  <- genNextWindow
+        w  <- arbitrary[Option[GroupWindow]]
         vs <- genViolations
         ws <- genWaived
-        p  <- Gen.oneOf(Empty, Pending(r), Ongoing(c, r, w, ws), Complete(c, r, ws), Unschedulable(c, r, vs, ws))
+        ps <- genPermitted
+        p  <- Gen.oneOf(
+                Empty,
+                Pending(r),
+                Ongoing(c, r, w, ws, ps),
+                Complete(c, r, ws, ps),
+                Unschedulable(c, r, vs, ws, ps)
+              )
       yield p
 
   given Cogen[GroupProgress] =
@@ -62,14 +58,15 @@ trait ArbGroupProgress:
       GroupStatus,
       Int,
       Int,
-      Option[TimestampInterval],
+      Option[GroupWindow],
       List[GroupConstraintViolation],
-      List[GroupConstraintWaiver]
+      List[GroupConstraintWaiver],
+      List[GroupConstraintViolation]
     )].contramap:
-      case Empty                       => (GroupStatus.Empty, 0, 0, None, Nil, Nil)
-      case Pending(r)                  => (GroupStatus.Pending, 0, r.value, None, Nil, Nil)
-      case Ongoing(c, r, w, ws)        => (GroupStatus.Ongoing, c.value, r.value, w, Nil, ws)
-      case Complete(c, r, ws)          => (GroupStatus.Complete, c.value, r.value, None, Nil, ws)
-      case Unschedulable(c, r, vs, ws) => (GroupStatus.Unschedulable, c.value, r.value, None, vs.toList, ws)
+      case Empty                           => (GroupStatus.Empty, 0, 0, None, Nil, Nil, Nil)
+      case Pending(r)                      => (GroupStatus.Pending, 0, r.value, None, Nil, Nil, Nil)
+      case Ongoing(c, r, w, ws, ps)        => (GroupStatus.Ongoing, c.value, r.value, w, Nil, ws, ps)
+      case Complete(c, r, ws, ps)          => (GroupStatus.Complete, c.value, r.value, None, Nil, ws, ps)
+      case Unschedulable(c, r, vs, ws, ps) => (GroupStatus.Unschedulable, c.value, r.value, None, vs.toList, ws, ps)
 
 object ArbGroupProgress extends ArbGroupProgress
