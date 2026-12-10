@@ -31,6 +31,7 @@ import scala.util.control.NonFatal
 import lucuma.core.math.Angle
 import itac.operation.Duplicates
 import itac.operation.Modes
+import itac.operation.DirectorSpreadsheet
 
 object Main extends CommandIOApp(
   name    = "itac",
@@ -182,17 +183,17 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Generate instrument scientist spreadsheets."
   //   )(InstrumentScientistSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile), PerSite.unfold(Workspace.Default.rolloverReport)).pure[Opts])
 
-  // lazy val directorSpreadsheet: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "director-spreadsheet",
-  //     header = "Generate Director spreadsheet."
-  //   )(DirectorSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile), PerSite.unfold(Workspace.Default.rolloverReport)).pure[Opts])
-  // lazy val host: Opts[String] =
-  //   Opts.option[String](
-  //     long = "host",
-  //     short = "h",
-  //     help = "ODB hostname, like gnodb.hi.gemini.edu"
-  //   )
+  lazy val directorSpreadsheet: Command[Operation[IO]] =
+    Command(
+      name   = "director-spreadsheet",
+      header = "Generate Director spreadsheet."
+    )(DirectorSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile)).pure[Opts])
+  lazy val host: Opts[String] =
+    Opts.option[String](
+      long = "host",
+      short = "h",
+      help = "ODB hostname, like gnodb.hi.gemini.edu"
+    )
 
   // lazy val DefaultOdbPort = 8442
 
@@ -414,7 +415,7 @@ trait MainOpts { this: CommandIOApp =>
       staffEmailSpreadsheet,
       ngoSpreadsheet,
       // instrumentSpreadsheet,
-      // directorSpreadsheet,
+      directorSpreadsheet,
       // bulkEdits,
       // emailSend,
       // testExport,
