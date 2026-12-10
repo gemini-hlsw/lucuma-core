@@ -4,11 +4,17 @@
 package lucuma.core.model.group
 
 import cats.kernel.laws.discipline.*
+import cats.syntax.order.*
 import lucuma.core.model.group.arb.ArbGroupWindow
 import munit.DisciplineSuite
+import org.scalacheck.Prop.forAll
 
 final class GroupWindowSuite extends DisciplineSuite:
 
   import ArbGroupWindow.given
 
   checkAll("Eq[GroupWindow]", EqTests[GroupWindow].eqv)
+
+  property("the arbitrary keeps preferred within allowed"):
+    forAll: (w: GroupWindow) =>
+      w.preferred.forall(p => w.allowed.start <= p.start && p.end <= w.allowed.end)

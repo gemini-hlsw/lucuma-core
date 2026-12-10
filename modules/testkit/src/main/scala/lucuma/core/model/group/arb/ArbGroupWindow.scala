@@ -4,6 +4,7 @@
 package lucuma.core.model.group
 package arb
 
+import lucuma.core.util.TimeSpan
 import lucuma.core.util.Timestamp
 import lucuma.core.util.TimestampInterval
 import lucuma.core.util.arb.ArbTimestamp
@@ -21,11 +22,24 @@ trait ArbGroupWindow:
   private val genInterval: Gen[TimestampInterval] =
     Gen.oneOf(arbitrary[Timestamp].map(TimestampInterval.from), arbitrary[TimestampInterval])
 
+  // A timestamp within `i`, its ends included.
+  private def genWithin(i: TimestampInterval): Gen[Timestamp] =
+    Gen.choose(0L, i.timeSpan.toMicroseconds).map(d => i.start +| TimeSpan.unsafeFromMicroseconds(d))
+
+  // An interval within `allowed`, as `preferred` always is.  It has no end of
+  // its own only if `allowed` has none either.
+  private def genPreferred(allowed: TimestampInterval): Gen[TimestampInterval] =
+    for
+      s <- genWithin(allowed)
+      e <- if allowed.end == Timestamp.Max then Gen.oneOf(Gen.const(Timestamp.Max), genWithin(allowed))
+           else genWithin(allowed)
+    yield TimestampInterval.between(s, e)
+
   given Arbitrary[GroupWindow] =
     Arbitrary:
       for
-        p <- Gen.option(genInterval)
         a <- genInterval
+        p <- Gen.option(genPreferred(a))
       yield GroupWindow(p, a)
 
   given Cogen[GroupWindow] =
