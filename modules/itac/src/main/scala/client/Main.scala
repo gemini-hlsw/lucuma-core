@@ -32,6 +32,8 @@ import lucuma.core.math.Angle
 import itac.operation.Duplicates
 import itac.operation.Modes
 import itac.operation.DirectorSpreadsheet
+import lucuma.core.enums.Site
+import itac.operation.ChartData
 
 object Main extends CommandIOApp(
   name    = "itac",
@@ -233,11 +235,11 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Create bulk-edits.xml"
   //   )(BulkEdits[IO].pure[Opts])
 
-  // lazy val chartData: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "chart-data",
-  //     header = "Create chart data for the specified queue."
-  //   )((siteConfig, rolloverReport).mapN(ChartData[IO](QueueEngine, _, _)))
+  lazy val chartData: Command[Operation[IO]] =
+    Command(
+      name   = "chart-data",
+      header = "Create chart data for the specified queue."
+    )(site.map(ChartData[IO](QueueEngine, _, PerSite.unfold(Workspace.Default.queueConfigFile))))
 
   // lazy val scheduling: Command[Operation[IO]] =
   //   Command(
@@ -251,17 +253,17 @@ trait MainOpts { this: CommandIOApp =>
       header = "Observing modes report."
     )(Modes[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile)).pure[Opts])
 
-  // lazy val gn: Opts[Site.GN.type] = Opts.flag(
-  //   short = "n",
-  //   long  = "north",
-  //   help  = Site.GN.longName,
-  // ).as(Site.GN)
+  lazy val gn: Opts[Site.GN.type] = Opts.flag(
+    short = "n",
+    long  = "north",
+    help  = Site.GN.longName,
+  ).as(Site.GN)
 
-  // lazy val gs: Opts[Site.GS.type] = Opts.flag(
-  //   short = "s",
-  //   long  = "south",
-  //   help  = Site.GS.longName,
-  // ).as(Site.GS)
+  lazy val gs: Opts[Site.GS.type] = Opts.flag(
+    short = "s",
+    long  = "south",
+    help  = Site.GS.longName,
+  ).as(Site.GS)
 
   lazy val force: Opts[Boolean] =
     Opts.flag(
@@ -276,7 +278,7 @@ trait MainOpts { this: CommandIOApp =>
       help  = "OCS mode (read OCS proposals from local folders)."
     ).orFalse
 
-  // lazy val site = gn <+> gs
+  lazy val site = gn <+> gs
 
   // lazy val rollover: Command[Operation[IO]] =
   //   Command(
@@ -411,7 +413,7 @@ trait MainOpts { this: CommandIOApp =>
       // splits,
       // scheduling,
       modes,
-      // chartData,
+      chartData,
       staffEmailSpreadsheet,
       ngoSpreadsheet,
       // instrumentSpreadsheet,
