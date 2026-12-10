@@ -32,8 +32,8 @@ trait ArbGroupProgress:
   private val genWaived: Gen[List[GroupConstraintWaiver]] =
     Gen.listOfN(2, arbitrary[GroupConstraintWaiver]).flatMap(Gen.someOf(_)).map(_.toList)
 
-  private val genPermitted: Gen[List[GroupConstraintViolation]] =
-    Gen.listOfN(2, arbitrary[GroupConstraintViolation]).flatMap(Gen.someOf(_)).map(_.toList)
+  private val genPermitted: Gen[List[GroupConstraintViolation.Waivable]] =
+    Gen.listOfN(2, arbitrary[GroupConstraintViolation.Waivable]).flatMap(Gen.someOf(_)).map(_.toList)
 
   given Arbitrary[GroupProgress] =
     Arbitrary:
@@ -61,7 +61,7 @@ trait ArbGroupProgress:
       Option[GroupWindow],
       List[GroupConstraintViolation],
       List[GroupConstraintWaiver],
-      List[GroupConstraintViolation]
+      List[GroupConstraintViolation.Waivable]
     )].contramap:
       case Empty                           => (GroupStatus.Empty, 0, 0, None, Nil, Nil, Nil)
       case Pending(r)                      => (GroupStatus.Pending, 0, r.value, None, Nil, Nil, Nil)

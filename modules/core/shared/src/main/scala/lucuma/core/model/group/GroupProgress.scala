@@ -42,7 +42,7 @@ sealed trait GroupProgress:
    * waiver accepts is listed by its waiver in `waived` instead.  Only an
    * ongoing, complete or unschedulable group may have them.
    */
-  def permitted: List[GroupConstraintViolation]
+  def permitted: List[GroupConstraintViolation.Waivable]
 
 object GroupProgress:
 
@@ -56,7 +56,7 @@ object GroupProgress:
     override def status: GroupStatus = GroupStatus.Empty
     override def completed: NonNegInt = NonNegInt.MinValue
     override def waived: List[GroupConstraintWaiver] = Nil
-    override def permitted: List[GroupConstraintViolation] = Nil
+    override def permitted: List[GroupConstraintViolation.Waivable] = Nil
 
   /** Nothing has started, so nothing is complete. */
   final case class Pending(
@@ -65,7 +65,7 @@ object GroupProgress:
     override def status: GroupStatus = GroupStatus.Pending
     override def completed: NonNegInt = NonNegInt.MinValue
     override def waived: List[GroupConstraintWaiver] = Nil
-    override def permitted: List[GroupConstraintViolation] = Nil
+    override def permitted: List[GroupConstraintViolation.Waivable] = Nil
 
   /**
    * Execution has started, and fewer elements are complete than the group
@@ -82,7 +82,7 @@ object GroupProgress:
     required:   PosInt,
     nextWindow: Option[GroupWindow],
     override val waived: List[GroupConstraintWaiver] = Nil,
-    override val permitted: List[GroupConstraintViolation] = Nil
+    override val permitted: List[GroupConstraintViolation.Waivable] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Ongoing
 
@@ -94,7 +94,7 @@ object GroupProgress:
     completed: NonNegInt,
     required:  PosInt,
     override val waived: List[GroupConstraintWaiver] = Nil,
-    override val permitted: List[GroupConstraintViolation] = Nil
+    override val permitted: List[GroupConstraintViolation.Waivable] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Complete
 
@@ -107,7 +107,7 @@ object GroupProgress:
     required:   PosInt,
     violations: NonEmptyList[GroupConstraintViolation],
     override val waived: List[GroupConstraintWaiver] = Nil,
-    override val permitted: List[GroupConstraintViolation] = Nil
+    override val permitted: List[GroupConstraintViolation.Waivable] = Nil
   ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Unschedulable
 
