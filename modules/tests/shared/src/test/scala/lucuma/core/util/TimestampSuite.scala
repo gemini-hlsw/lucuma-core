@@ -107,4 +107,39 @@ class TimestampSuite extends DisciplineSuite {
     forAll: (t: Timestamp, ts: TimeSpan) =>
       assertEquals(t -| ts, t.plusMicrosOption(- ts.toMicroseconds).getOrElse(Timestamp.Min))
   }
+
+  // Microseconds since the epoch, exactly.
+  private def epochMicros(t: Timestamp): BigInt =
+    BigInt(t.epochSecond) * 1000000 + t.µs
+
+  property("plusMicrosOption agrees with exact arithmetic, including past about 292 years") {
+    val genMicros: Gen[Long] =
+      Gen.oneOf(Arbitrary.arbitrary[Long], Gen.choose(-1000000000000000L, 1000000000000000L))
+    forAll(Arbitrary.arbitrary[Timestamp], genMicros): (t: Timestamp, d: Long) =>
+      val sum      = epochMicros(t) + d
+      val expected =
+        Option.when(epochMicros(Timestamp.Min) <= sum && sum <= epochMicros(Timestamp.Max)):
+          val (s, r) = sum /% 1000000
+          val (sec, µs) = if r < 0 then (s - 1, r + 1000000) else (s, r)
+          Timestamp.unsafeFromInstant(Instant.ofEpochSecond(sec.toLong, µs.toLong * 1000))
+      assertEquals(t.plusMicrosOption(d), expected)
+  }
+
+  test("plusMicrosOption past about 292 years") {
+    // 10^16 µs is about 317 years, which overflowed when converted to nanoseconds.
+    assertEquals(
+      Timestamp.Epoch.plusMicrosOption(10000000000000000L),
+      Timestamp.fromInstant(Instant.EPOCH.plusSeconds(10000000000L))
+    )
+  }
+
+  test("boundedAdd caps the longest time span at Max") {
+    assertEquals(Timestamp.Epoch +| TimeSpan.Max, Timestamp.Max)
+    assertEquals(Timestamp.Epoch -| TimeSpan.Max, Timestamp.Min)
+  }
+
+  test("plusSecondsOption beyond Instant's range is None") {
+    assertEquals(Timestamp.Epoch.plusSecondsOption(Long.MaxValue), None)
+    assertEquals(Timestamp.Epoch.plusSecondsOption(Long.MinValue), None)
+  }
 }

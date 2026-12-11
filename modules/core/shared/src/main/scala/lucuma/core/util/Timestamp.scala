@@ -147,11 +147,14 @@ object Timestamp {
     def plusMillisOption(millisToAdd: Long): Option[Timestamp] =
       fromInstant(timestamp.plusMillis(millisToAdd))
 
+    // `Instant` converts the microseconds itself, splitting them into seconds
+    // and a remainder, so any `Long` can be added without overflowing.
     def plusMicrosOption(microsToAdd: Long): Option[Timestamp] =
-      fromInstant(timestamp.plusNanos(microsToAdd * 1000))
+      fromInstant(timestamp.plus(microsToAdd, MICROS))
 
+    // `Instant` throws when the result is beyond its own range.
     def plusSecondsOption(secondsToAdd: Long): Option[Timestamp] =
-      fromInstant(timestamp.plusSeconds(secondsToAdd))
+      Either.catchNonFatal(timestamp.plusSeconds(secondsToAdd)).toOption.flatMap(fromInstant)
 
     /**
      * Adds the given amount of time to the Timestamp, producing a new
