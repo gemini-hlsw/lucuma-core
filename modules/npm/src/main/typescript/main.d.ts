@@ -5,7 +5,17 @@ export declare function dms2deg(dms: string): number;
 
 export declare function signedArcSeconds(arcseconds: string | number): number;
 
+/**
+ * Observing night (YYYY-MM-DD) for the date in the time zone of the browser or process.
+ * Use `observingNightAt` for the observing night at a telescope.
+ */
 export declare function dateToLocalObservingNight(date: Date): string;
+/**
+ * Observing night (YYYY-MM-DD) at the site that contains the date. The night changes at 14:00 site time,
+ * and its name is the local date on which it ends.
+ * @throws if the site or the date is invalid
+ */
+export declare function observingNightAt(site: Site, date: Date): string;
 
 export declare function parseAttachmentId(maybeAttachmentId: string): string | undefined;
 export declare function parseCallForProposalsId(maybeCallForProposalsId: string): string | undefined;
@@ -31,20 +41,22 @@ export declare function toDeclination(coord: number): Declination;
 export declare function toAngle(coord: number): Angle;
 export declare function toProperMotion(pmRa: number, pmDec: number): ProperMotion;
 
+type Site = 'GN' | 'GS';
+
 type RightAscension = {
   /** Right Ascension (RA) in degrees */
-  readonly degrees: string | number;
+  readonly degrees: number;
   /** Right Ascension (RA) in HH:MM:SS.SSS format */
   readonly hms: string;
   /** Right Ascension (RA) in hours */
-  readonly hours: string | number;
+  readonly hours: number;
   /** Right Ascension (RA) in µs */
   readonly microseconds: bigint;
 };
 
 type Declination = {
   /** Declination in signed degrees */
-  readonly degrees: string | number;
+  readonly degrees: number;
   /** Declination in DD:MM:SS.SS format */
   readonly dms: string;
   /** Declination in signed µas */
@@ -53,29 +65,29 @@ type Declination = {
 
 type Angle = {
   /** Angle in amin */
-  readonly arcminutes: string | number;
+  readonly arcminutes: number;
   /** Angle in asec */
-  readonly arcseconds: string | number;
+  readonly arcseconds: number;
   /** Angle in deg */
-  readonly degrees: string | number;
+  readonly degrees: number;
   /** Angle in DD:MM:SS */
   readonly dms: string;
   /** Angle in HH:MM:SS */
   readonly hms: string;
   /** Angle in hrs */
-  readonly hours: string | number;
+  readonly hours: number;
   /** Angle in µas */
   readonly microarcseconds: bigint;
   /** Angle in µs */
-  readonly microseconds: string | number;
+  readonly microseconds: number;
   /** Angle in mas */
-  readonly milliarcseconds: string | number;
+  readonly milliarcseconds: number;
   /** Angle in ms */
-  readonly milliseconds: string | number;
+  readonly milliseconds: number;
   /** Angle in min */
-  readonly minutes: string | number;
+  readonly minutes: number;
   /** Angle in sec */
-  readonly seconds: string | number;
+  readonly seconds: number;
 };
 
 type ProperMotion = {
@@ -89,12 +101,12 @@ type ProperMotionDeclination = {
   /** Proper motion in properMotion μas/year */
   readonly microarcsecondsPerYear: bigint;
   /** Proper motion in properMotion mas/year */
-  readonly milliarcsecondsPerYear: string | number;
+  readonly milliarcsecondsPerYear: number;
 };
 
 type ProperMotionRA = {
   /** Proper motion in properMotion μas/year */
   readonly microarcsecondsPerYear: bigint;
   /** Proper motion in properMotion mas/year */
-  readonly milliarcsecondsPerYear: string | number;
+  readonly milliarcsecondsPerYear: number;
 };

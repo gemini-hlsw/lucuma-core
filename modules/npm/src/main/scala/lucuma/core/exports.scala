@@ -3,6 +3,7 @@
 
 package lucuma.core
 
+import lucuma.core.enums.Site
 import lucuma.core.math.Angle
 import lucuma.core.math.Declination
 import lucuma.core.math.Epoch
@@ -13,8 +14,10 @@ import lucuma.core.math.validation.MathValidators
 import lucuma.core.model.*
 import lucuma.core.model.LocalObservingNight
 import lucuma.core.model.sequence.Dataset
+import lucuma.core.util.Enumerated
 import lucuma.core.util.WithGid
 
+import java.time.Instant
 import java.time.LocalDateTime
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
@@ -60,6 +63,18 @@ def dateToLocalObservingNight(date: js.Date): String =
     date.getSeconds().toInt
   )
   LocalObservingNight.fromLocalDateTime(localDate).toLocalDate.toString()
+
+@JSExportTopLevel("observingNightAt")
+def observingNightAt(site: String, date: js.Date): String =
+  val validSite = Enumerated[Site]
+    .fromTag(site)
+    .getOrElse(throw new IllegalArgumentException(s"Invalid site: $site"))
+  val millis    = date.getTime()
+  if millis.isNaN then throw new IllegalArgumentException("Invalid date")
+  LocalObservingNight
+    .fromSiteAndInstant(validSite, Instant.ofEpochMilli(millis.toLong))
+    .toLocalDate
+    .toString
 
 private def tryParseId(maybeId: String, withGid: WithGid): js.UndefOr[String] =
   withGid.Id.parse(maybeId).orUndefined.map(_.toString)

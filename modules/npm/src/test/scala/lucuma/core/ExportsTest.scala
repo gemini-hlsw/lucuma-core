@@ -70,6 +70,25 @@ class ExportsTest extends munit.FunSuite {
     assertNoDiff(dateToLocalObservingNight(new js.Date(2025, 0, 15, 13, 59, 59)), "2025-01-15")
   }
 
+  test("observingNightAt changes night at 14:00 site time") {
+    // Hawaii is UTC-10 all year, so the night changes at 00:00 UTC
+    assertNoDiff(observingNightAt("GN", new js.Date("2026-12-16T23:59:59Z")), "2026-12-16")
+    assertNoDiff(observingNightAt("GN", new js.Date("2026-12-17T00:00:00Z")), "2026-12-17")
+    // Chile is UTC-3 in summer, so the night changes at 17:00 UTC
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-12-16T16:59:59Z")), "2026-12-16")
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-12-16T17:00:00Z")), "2026-12-17")
+    // Chile is UTC-4 in winter, so the night changes at 18:00 UTC
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-07-15T17:59:59Z")), "2026-07-15")
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-07-15T18:00:00Z")), "2026-07-16")
+  }
+
+  test("observingNightAt rejects invalid input") {
+    val date = new js.Date("2026-12-16T20:00:00Z")
+    interceptMessage[IllegalArgumentException]("Invalid site: XX")(observingNightAt("XX", date))
+    interceptMessage[IllegalArgumentException]("Invalid date"):
+      observingNightAt("GN", new js.Date("invalid"))
+  }
+
   test("parseAttachmentId") {
     assertEquals(parseAttachmentId("a-1").toOption, Some("a-1"))
     assertEquals(parseAttachmentId("a-ff").toOption, Some("a-ff"))
@@ -196,6 +215,17 @@ class ExportsTest extends munit.FunSuite {
     assertNoDiff(ra180.hms, "12:00:00.000")
     assertEquals(ra180.degrees, 180.0)
     assertEquals(ra180.hours, 12.0)
+  }
+
+  test("toRightAscension keeps double precision") {
+    val ra = toRightAscension(187.70593)
+    assertEquals(ra.degrees, 187.70593)
+    assertEquals(ra.hours, 12.513728666666667)
+
+    // Must not round up to a full circle
+    val raWrap = toRightAscension(359.99999)
+    assertEquals(raWrap.degrees, 359.99999)
+    assertEquals(raWrap.hours, 23.999999333333335)
   }
 
   test("toDeclination") {
