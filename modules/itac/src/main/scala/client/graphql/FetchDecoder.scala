@@ -142,7 +142,8 @@ object FetchDecoder:
     for 
       id              <- hc.downField("id").as[Group.Id]
       parentId        <- hc.downField("parentId").as[Option[Group.Id]]
-      minimumRequired <- hc.downField("minimumRequired").as[Option[NonNegShort]]
+      // Only an OR group has a minimum; an AND group requires every element.
+      minimumRequired <- hc.downFields("constraints", "minimumRequired").as[Option[NonNegShort]]
     yield GroupTree.Item.Node(id, parentId, minimumRequired)
 
   given Decoder[GroupTree.Item[Observation.Id]] = hc =>
