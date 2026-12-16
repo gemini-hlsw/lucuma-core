@@ -57,7 +57,11 @@ object FetchPrograms:
       }
       allGroupElements(includeDeleted: false) {
         group {
-          minimumRequired
+          constraints {
+            ... on OrGroupConstraints {
+              minimumRequired
+            }
+          }
           parentId
           id
         }
