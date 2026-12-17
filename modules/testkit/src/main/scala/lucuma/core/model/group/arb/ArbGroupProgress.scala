@@ -45,7 +45,7 @@ trait ArbGroupProgress:
         ws <- genWaived
         ps <- genPermitted
         p  <- Gen.oneOf(
-                Empty,
+                Empty(ws),
                 Pending(r),
                 Ongoing(c, r, w, ws, ps),
                 Complete(c, r, ws, ps),
@@ -63,7 +63,7 @@ trait ArbGroupProgress:
       List[GroupConstraintWaiver],
       List[GroupConstraintViolation.Waivable]
     )].contramap:
-      case Empty                           => (GroupStatus.Empty, 0, 0, None, Nil, Nil, Nil)
+      case Empty(ws)                       => (GroupStatus.Empty, 0, 0, None, Nil, ws, Nil)
       case Pending(r)                      => (GroupStatus.Pending, 0, r.value, None, Nil, Nil, Nil)
       case Ongoing(c, r, w, ws, ps)        => (GroupStatus.Ongoing, c.value, r.value, w, Nil, ws, ps)
       case Complete(c, r, ws, ps)          => (GroupStatus.Complete, c.value, r.value, None, Nil, ws, ps)

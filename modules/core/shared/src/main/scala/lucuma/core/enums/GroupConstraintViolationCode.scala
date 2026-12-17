@@ -62,7 +62,15 @@ enum GroupConstraintViolationCode(val tag: String) derives Enumerated:
   case ObservationsPerNightMultipleSites extends GroupConstraintViolationCode("observations_per_night_multiple_sites")
 
   /**
-   * Too few viable (not inactive) elements remain to reach the minimum.
+   * An element of an AND group was rejected in QA (an observation whose QA
+   * state is usable or fail, or a subgroup whose elements were all rejected),
+   * so it can never count as complete.
+   */
+  case RejectedElement       extends GroupConstraintViolationCode("rejected_element")
+
+  /**
+   * Too few viable (not inactive, nor rejected) elements remain to reach an OR
+   * group's minimum.
    */
   case InsufficientElements  extends GroupConstraintViolationCode("insufficient_elements")
 

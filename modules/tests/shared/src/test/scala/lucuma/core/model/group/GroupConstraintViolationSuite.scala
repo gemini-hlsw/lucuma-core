@@ -27,7 +27,8 @@ final class GroupConstraintViolationSuite extends DisciplineSuite:
       GroupConstraintViolationCode.MaximumInterval,
       GroupConstraintViolationCode.SameNight,
       GroupConstraintViolationCode.ObservationsPerNightMinimum,
-      GroupConstraintViolationCode.ObservationsPerNightMaximum
+      GroupConstraintViolationCode.ObservationsPerNightMaximum,
+      GroupConstraintViolationCode.RejectedElement
     )
 
   property("a violation is waivable exactly when its kind is"):
