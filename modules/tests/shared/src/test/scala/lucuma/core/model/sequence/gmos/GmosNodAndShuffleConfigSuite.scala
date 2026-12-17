@@ -27,6 +27,7 @@ import lucuma.core.util.arb.ArbNewType
 import lucuma.core.util.arb.ArbTimeSpan
 import monocle.law.discipline.*
 import munit.*
+import org.scalacheck.Prop.forAll
 
 final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   import ArbGmosNodAndShuffleConfig.given
@@ -70,7 +71,7 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
 
   private def resolved(
     config:   GmosNodAndShuffleConfig,
-    preset:   GmosNodAndShufflePreset  = GmosNodAndShufflePreset.LongSlitNodAlongSlit,
+    preset:   GmosNodAndShufflePreset  = GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact,
     mask:     Option[MosNodAndShuffle] = none,
     stepTime: Option[TimeSpan]         = none
   ): GmosNodAndShuffleConfig.Resolved =
@@ -90,13 +91,23 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
     )
 
   test("each mode starts with its first preset"):
-    assertEquals(GmosNodAndShufflePreset.ForLongSlit.head, GmosNodAndShufflePreset.LongSlitNodAlongSlit)
+    assertEquals(GmosNodAndShufflePreset.ForLongSlit.head, GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact)
     assertEquals(GmosNodAndShufflePreset.ForMos.head, GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit)
     assertEquals(GmosNodAndShufflePreset.ForIfu.head, GmosNodAndShufflePreset.Ifu)
 
   // 1200 s / (2 x 60 s + 36 s) = 7.7
-  test("long slit defaults: nod along slit"):
-    assertEquals(resolved(Default), expected(onObject(-15), onObject(15), false, 1392, 7))
+  test("long slit defaults: nod along slit, compact object"):
+    assertEquals(resolved(Default), expected(onObject(-5), onObject(5), false, 1392, 7))
+
+  test("long slit, nod along slit, extended object: its positions and nothing else"):
+    assertEquals(
+      resolved(picked(GmosNodAndShufflePreset.LongSlitNodAlongSlitExtended)),
+      expected(onObject(-15), onObject(15), false, 1392, 7)
+    )
+
+  test("presets of a mode have distinct short names"):
+    List(GmosNodAndShufflePreset.ForLongSlit, GmosNodAndShufflePreset.ForMos, GmosNodAndShufflePreset.ForIfu).foreach: presets =>
+      assertEquals(presets.map(_.shortName).distinct.size, presets.size)
 
   test("long slit, nod to sky: its positions and nothing else"):
     assertEquals(
@@ -161,7 +172,7 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
       resolved(Default, GmosNodAndShufflePreset.Ifu),
       expected(
         TelescopeConfig.Default,
-        TelescopeConfig(offset(0, 15), StepGuideState.Enabled, OffsetPurpose.Sky),
+        TelescopeConfig(offset(0, 15), StepGuideState.Disabled, OffsetPurpose.Sky),
         false,
         285,
         7
@@ -178,7 +189,8 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
     assertEquals(yBin(GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit, micro.some), GmosYBinning.Two.some)
     assertEquals(yBin(GmosNodAndShufflePreset.MosNodToSky, band.some), GmosYBinning.Four.some)
     assertEquals(yBin(GmosNodAndShufflePreset.MosNodToSky, none), none)
-    assertEquals(yBin(GmosNodAndShufflePreset.LongSlitNodAlongSlit, none), none)
+    assertEquals(yBin(GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact, none), none)
+    assertEquals(yBin(GmosNodAndShufflePreset.LongSlitNodAlongSlitExtended, none), none)
     assertEquals(yBin(GmosNodAndShufflePreset.LongSlitNodToSky, micro.some), none)
 
   test("explicit values replace the defaults"):
@@ -201,36 +213,60 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
   test("without a step time, the cycles follow from the time per position"):
     assertEquals(
       resolved(Default.copy(explicitTimePerPosition = 30.secTimeSpan.some)),
-      expected(onObject(-15), onObject(15), false, 1392, 12, 30.secTimeSpan)
+      expected(onObject(-5), onObject(5), false, 1392, 12, 30.secTimeSpan)
     )
 
   test("without a step time, explicit cycles stand"):
     assertEquals(
       resolved(Default.copy(explicitShuffleCycles = PosInt.unsafeFrom(3).some)),
-      expected(onObject(-15), onObject(15), false, 1392, 3)
+      expected(onObject(-5), onObject(5), false, 1392, 3)
     )
 
   // 600 s / (2 x 60 s) = 5
-  test("a step time is kept: the cycles follow from the time per position"):
+  test("a step time: the cycles follow from the time per position"):
     val r: GmosNodAndShuffleConfig.Resolved = resolved(Default, stepTime = 600.secTimeSpan.some)
-    assertEquals(r, expected(onObject(-15), onObject(15), false, 1392, 5))
+    assertEquals(r, expected(onObject(-5), onObject(5), false, 1392, 5))
     assertEquals(r.stepTime, 600.secTimeSpan)
 
-  // 500 s / (2 x 60 s) = 4.2, so 4 cycles of 62.5 s
-  test("a step time is kept: the time per position gives way"):
+  // 500 s / (2 x 60 s) = 4.2, so 4 cycles of 62.5 s, which rounds to 62 s
+  test("a step time: the time per position is an even number of seconds"):
     val r: GmosNodAndShuffleConfig.Resolved = resolved(Default, stepTime = 500.secTimeSpan.some)
-    assertEquals(r, expected(onObject(-15), onObject(15), false, 1392, 4, 62500.msTimeSpan))
-    assertEquals(r.stepTime, 500.secTimeSpan)
+    assertEquals(r, expected(onObject(-5), onObject(5), false, 1392, 4, 62.secTimeSpan))
+    assertEquals(r.stepTime, 496.secTimeSpan)
 
-  test("a step time is kept: explicit cycles set the time per position"):
+  // 3 cycles of 63 s: halfway between 62 s and 64 s
+  test("a step time: an odd time per position rounds up"):
+    val r: GmosNodAndShuffleConfig.Resolved = resolved(Default, stepTime = 378.secTimeSpan.some)
+    assertEquals(r, expected(onObject(-5), onObject(5), false, 1392, 3, 64.secTimeSpan))
+
+  // 600 s / (2 x 30 s) = 10
+  test("a step time: an explicit time per position sets the cycles"):
     assertEquals(
-      resolved(Default.copy(explicitShuffleCycles = PosInt.unsafeFrom(10).some), stepTime = 600.secTimeSpan.some),
-      expected(onObject(-15), onObject(15), false, 1392, 10, 30.secTimeSpan)
+      resolved(Default.copy(explicitTimePerPosition = 30.secTimeSpan.some), stepTime = 600.secTimeSpan.some),
+      expected(onObject(-5), onObject(5), false, 1392, 10, 30.secTimeSpan)
     )
 
-  test("a step time shorter than its cycles can share is rejected"):
-    val config: GmosNodAndShuffleConfig = Default.copy(explicitShuffleCycles = PosInt.unsafeFrom(10).some)
-    assert(config.resolve(GmosNodAndShufflePreset.LongSlitNodAlongSlit, Detector, none, TimeSpan.unsafeFromMicroseconds(5L).some).isLeft)
+  test("a step time: explicit cycles set the time per position"):
+    assertEquals(
+      resolved(Default.copy(explicitShuffleCycles = PosInt.unsafeFrom(10).some), stepTime = 600.secTimeSpan.some),
+      expected(onObject(-5), onObject(5), false, 1392, 10, 30.secTimeSpan)
+    )
+
+  test("a step time: at least one cycle of two seconds per position"):
+    assertEquals(
+      resolved(Default, stepTime = 1.secTimeSpan.some),
+      expected(onObject(-5), onObject(5), false, 1392, 1, 2.secTimeSpan)
+    )
+    assertEquals(
+      resolved(Default.copy(explicitShuffleCycles = PosInt.unsafeFrom(10).some), stepTime = 5.secTimeSpan.some),
+      expected(onObject(-5), onObject(5), false, 1392, 10, 2.secTimeSpan)
+    )
+
+  test("the time per position of a step time is always an even number of seconds"):
+    forAll: (stepTime: TimeSpan, cycles: PosInt) =>
+      val time: TimeSpan = GmosNodAndShuffleConfig.timePerPositionFor(stepTime, cycles)
+      assert(time >= 2.secTimeSpan)
+      assertEquals(time.toMicroseconds % 2_000_000L, 0L)
 
   test("elapsed time counts the cycle overheads"):
     val r: GmosNodAndShuffleConfig.Resolved = resolved(Default)

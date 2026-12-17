@@ -19,20 +19,23 @@ enum GmosNodAndShufflePreset(
   val longName:  String
 ) derives Enumerated, Display:
 
-  /** Point sources and targets smaller than the nod along the slit. */
-  case LongSlitNodAlongSlit        extends GmosNodAndShufflePreset("LongSlitNodAlongSlit",        "Nod along slit", "Long slit, nod along slit")
+  /** Point sources and targets smaller than 5" along the slit. */
+  case LongSlitNodAlongSlitCompact  extends GmosNodAndShufflePreset("LongSlitNodAlongSlitCompact",  "Nod along slit, compact",  "Long slit, nod along slit, compact object")
+
+  /** Targets of 5" to 15" along the slit. */
+  case LongSlitNodAlongSlitExtended extends GmosNodAndShufflePreset("LongSlitNodAlongSlitExtended", "Nod along slit, extended", "Long slit, nod along slit, extended object")
 
   /** Extended targets that fill the usable slit. */
-  case LongSlitNodToSky            extends GmosNodAndShufflePreset("LongSlitNodToSky",            "Nod to sky",     "Long slit, nod to sky")
+  case LongSlitNodToSky             extends GmosNodAndShufflePreset("LongSlitNodToSky",             "Nod to sky",               "Long slit, nod to sky")
 
   /** Compact targets in short slitlets. */
-  case MosMicroShuffleNodAlongSlit extends GmosNodAndShufflePreset("MosMicroShuffleNodAlongSlit", "Micro shuffle",  "MOS micro shuffle, nod along slit")
+  case MosMicroShuffleNodAlongSlit  extends GmosNodAndShufflePreset("MosMicroShuffleNodAlongSlit",  "Micro shuffle",            "MOS micro shuffle, nod along slit")
 
   /** Extended targets that fill their slitlets. */
-  case MosNodToSky                 extends GmosNodAndShufflePreset("MosNodToSky",                 "Nod to sky",     "MOS, nod to sky")
+  case MosNodToSky                  extends GmosNodAndShufflePreset("MosNodToSky",                  "Nod to sky",               "MOS, nod to sky")
 
   /** Every IFU nod & shuffle observation. */
-  case Ifu                         extends GmosNodAndShufflePreset("Ifu",                         "IFU",            "IFU N&S")
+  case Ifu                          extends GmosNodAndShufflePreset("Ifu",                          "IFU",                      "IFU N&S")
 
 object GmosNodAndShufflePreset:
 
@@ -40,7 +43,7 @@ object GmosNodAndShufflePreset:
   // starts with: its values are the defaults of whatever is left unset.
 
   val ForLongSlit: NonEmptyList[GmosNodAndShufflePreset] =
-    NonEmptyList.of(LongSlitNodAlongSlit, LongSlitNodToSky)
+    NonEmptyList.of(LongSlitNodAlongSlitCompact, LongSlitNodAlongSlitExtended, LongSlitNodToSky)
 
   val ForMos: NonEmptyList[GmosNodAndShufflePreset] =
     NonEmptyList.of(MosMicroShuffleNodAlongSlit, MosNodToSky)
