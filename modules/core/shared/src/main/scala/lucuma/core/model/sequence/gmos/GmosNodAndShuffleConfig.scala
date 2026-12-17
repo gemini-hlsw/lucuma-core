@@ -58,11 +58,13 @@ final case class GmosNodAndShuffleConfig(
    *
    * A step's exposure, its time per position and its cycles depend on each
    * other: step exposure = 2 x time per position x cycles.  Where the step's
-   * exposure is given (`stepTime`, from a time and count exposure mode) it is
-   * kept, and the cycles follow from the time per position, or the time per
-   * position from explicit cycles.  Otherwise the time per position stands
-   * and the cycles are the explicit ones or the most that the cosmic ray limit
-   * allows.
+   * exposure is given (`stepTime`, from a time and count exposure mode), the
+   * cycles are the explicit ones or those that bring the time per position
+   * closest to the configured one, and the time per position is what those
+   * cycles leave, rounded to an even number of seconds: each nod exposes for
+   * half of it.  The step then runs for the closest time to `stepTime` that
+   * the rounding allows.  Otherwise the time per position stands and the
+   * cycles are the explicit ones or the most that the cosmic ray limit allows.
    *
    * @param preset   the preset the observing mode starts with
    * @param detector shuffle distance of the detector, in unbinned rows
@@ -78,9 +80,7 @@ final case class GmosNodAndShuffleConfig(
     def missing(what: String): String =
       s"The ${preset.longName} nod & shuffle preset has no $what for this mask: set it explicitly."
 
-    val timePerPosition: TimeSpan                = explicitTimePerPosition.getOrElse(DefaultTimePerPosition)
-    def positive(time: TimeSpan): Either[String, TimeSpan] =
-      Either.cond(time > TimeSpan.Zero, time, "The exposure time is too short to divide among the nod & shuffle cycles.")
+    val timePerPosition: TimeSpan = explicitTimePerPosition.getOrElse(DefaultTimePerPosition)
 
     for
       a <- telescopeConfigA(preset, mask).toRight(missing("nod position A"))
@@ -88,7 +88,7 @@ final case class GmosNodAndShuffleConfig(
       s <- explicitShuffleOffset.orElse(shuffleOffset(preset, detector, mask)).toRight(missing("shuffle distance"))
       e  = explicitUseElectronicOffsetting.getOrElse(useElectronicOffsetting(a, b))
       c  = explicitShuffleCycles.getOrElse(stepTime.fold(maxCycles(timePerPosition, e))(cyclesFor(_, timePerPosition)))
-      t <- positive(stepTime.fold(timePerPosition)(step => TimeSpan.unsafeFromMicroseconds(step.toMicroseconds / (PositionsPerCycle * c.value))))
+      t  = stepTime.fold(timePerPosition)(timePerPositionFor(_, c))
     yield Resolved(GmosNodAndShuffle(a, b, e, s, c), t)
 
 object GmosNodAndShuffleConfig:
@@ -128,16 +128,18 @@ object GmosNodAndShuffleConfig:
    */
   def positions(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[(TelescopeConfig, TelescopeConfig)] =
     preset match
-      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        =>
-        (onObject(-LongSlitNod), onObject(LongSlitNod)).some
-      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact  =>
+        (onObject(-LongSlitCompactNod), onObject(LongSlitCompactNod)).some
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlitExtended =>
+        (onObject(-LongSlitExtendedNod), onObject(LongSlitExtendedNod)).some
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit  =>
         microShuffle(mask, MosMicroShuffleNod)(_.slitLength.toMicroarcseconds / 4)
           .map(nod => (onObject(-nod), onObject(nod)))
-      case GmosNodAndShufflePreset.LongSlitNodToSky            |
-           GmosNodAndShufflePreset.MosNodToSky                 =>
+      case GmosNodAndShufflePreset.LongSlitNodToSky             |
+           GmosNodAndShufflePreset.MosNodToSky                  =>
         (TelescopeConfig.Default, TelescopeConfig(offset(SkyNod, SkyNod), StepGuideState.Disabled, OffsetPurpose.Sky)).some
-      case GmosNodAndShufflePreset.Ifu                         =>
-        (TelescopeConfig.Default, TelescopeConfig(offset(0L, IfuNod), StepGuideState.Enabled, OffsetPurpose.Sky)).some
+      case GmosNodAndShufflePreset.Ifu                          =>
+        (TelescopeConfig.Default, TelescopeConfig(offset(0L, IfuNod), StepGuideState.Disabled, OffsetPurpose.Sky)).some
 
   /**
    * The default shuffle distance: the detector's own for long slit, the mask's
@@ -145,14 +147,15 @@ object GmosNodAndShuffleConfig:
    */
   def shuffleOffset(preset: GmosNodAndShufflePreset, detector: PosInt, mask: Option[MosNodAndShuffle]): Option[PosInt] =
     preset match
-      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        |
-           GmosNodAndShufflePreset.LongSlitNodToSky            =>
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact  |
+           GmosNodAndShufflePreset.LongSlitNodAlongSlitExtended |
+           GmosNodAndShufflePreset.LongSlitNodToSky             =>
         detector.some
-      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit  =>
         microShuffle(mask, MosMicroShuffleOffset.value)(_.shuffleDistance).flatMap(PosInt.from(_).toOption)
-      case GmosNodAndShufflePreset.MosNodToSky                 =>
+      case GmosNodAndShufflePreset.MosNodToSky                  =>
         mask.flatMap(maskShuffleOffset)
-      case GmosNodAndShufflePreset.Ifu                         =>
+      case GmosNodAndShufflePreset.Ifu                          =>
         IfuShuffleOffset.some
 
   /**
@@ -162,14 +165,15 @@ object GmosNodAndShuffleConfig:
    */
   def yBinning(preset: GmosNodAndShufflePreset, mask: Option[MosNodAndShuffle]): Option[GmosYBinning] =
     preset match
-      case GmosNodAndShufflePreset.Ifu                         =>
+      case GmosNodAndShufflePreset.Ifu                          =>
         GmosYBinning.One.some
-      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit =>
+      case GmosNodAndShufflePreset.MosMicroShuffleNodAlongSlit  =>
         mask.flatMap(MosNodAndShuffle.microShuffle.getOption).flatMap(m => yBinning(m.binning))
-      case GmosNodAndShufflePreset.MosNodToSky                 =>
+      case GmosNodAndShufflePreset.MosNodToSky                  =>
         mask.flatMap(maskYBinning)
-      case GmosNodAndShufflePreset.LongSlitNodAlongSlit        |
-           GmosNodAndShufflePreset.LongSlitNodToSky            =>
+      case GmosNodAndShufflePreset.LongSlitNodAlongSlitCompact  |
+           GmosNodAndShufflePreset.LongSlitNodAlongSlitExtended |
+           GmosNodAndShufflePreset.LongSlitNodToSky             =>
         none
 
   /**
@@ -185,11 +189,15 @@ object GmosNodAndShuffleConfig:
 
   private val PositionsPerCycle: Long = 2L
 
+  // Each nod exposes for half the time per position, in whole seconds.
+  private val TimePerPositionUnit: TimeSpan = 2.secTimeSpan
+
   // Nods in q, in microarcseconds.
-  private val LongSlitNod: Long        = 15_000_000L
-  private val MosMicroShuffleNod: Long =    750_000L
-  private val IfuNod: Long             = 15_000_000L
-  private val SkyNod: Long             = 60_000_000L
+  private val LongSlitCompactNod: Long  =  5_000_000L
+  private val LongSlitExtendedNod: Long = 15_000_000L
+  private val MosMicroShuffleNod: Long  =    750_000L
+  private val IfuNod: Long              = 15_000_000L
+  private val SkyNod: Long              = 60_000_000L
 
   private val MosMicroShuffleOffset: PosInt = PosInt.unsafeFrom(64)
   private val IfuShuffleOffset: PosInt      = PosInt.unsafeFrom(285)
@@ -239,6 +247,16 @@ object GmosNodAndShuffleConfig:
   def cyclesFor(stepTime: TimeSpan, timePerPosition: TimeSpan): PosInt =
     val cycle: Long = (PositionsPerCycle * timePerPosition.toMicroseconds).max(1L)
     PosInt.unsafeFrom(((stepTime.toMicroseconds + cycle / 2) / cycle).min(Int.MaxValue.toLong).toInt.max(1))
+
+  /**
+   * The time per position that brings `cycles` closest to `stepTime`, in an
+   * even number of whole seconds: each nod exposes for half of it.  At least
+   * two seconds.
+   */
+  def timePerPositionFor(stepTime: TimeSpan, cycles: PosInt): TimeSpan =
+    val exact: Long = stepTime.toMicroseconds / (PositionsPerCycle * cycles.value)
+    val even: Long  = TimePerPositionUnit.toMicroseconds
+    TimeSpan.unsafeFromMicroseconds(((exact + even / 2) / even).max(1L) * even)
 
   given Eq[GmosNodAndShuffleConfig] =
     Eq.by: c =>
