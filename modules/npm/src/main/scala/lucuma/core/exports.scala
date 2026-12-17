@@ -3,14 +3,20 @@
 
 package lucuma.core
 
+import cats.syntax.all.*
+import lucuma.core.enums.Band
 import lucuma.core.enums.Site
+import lucuma.core.enums.SkyBackground
+import lucuma.core.enums.WaterVapor
 import lucuma.core.math.Angle
+import lucuma.core.math.Coordinates
 import lucuma.core.math.Declination
 import lucuma.core.math.Epoch
 import lucuma.core.math.ProperMotion
 import lucuma.core.math.RightAscension
 import lucuma.core.math.parser.AngleParsers
 import lucuma.core.math.validation.MathValidators
+import lucuma.core.math.validation.MathValidators.Decimals
 import lucuma.core.model.*
 import lucuma.core.model.LocalObservingNight
 import lucuma.core.model.sequence.Dataset
@@ -25,13 +31,11 @@ import scala.scalajs.js.annotation.JSExportTopLevel
 
 @JSExportTopLevel("deg2hms")
 def deg2hms(deg: Double): String =
-  val ra = RightAscension.fromDoubleDegrees(deg)
-  MathValidators.roundedRA.reverseGet(ra)
+  formatRa(deg, 3)
 
 @JSExportTopLevel("deg2dms")
 def deg2dms(deg: Double): String =
-  val dec = Declination.fromAngleWithCarry(Angle.fromDoubleDegrees(deg))._1
-  MathValidators.roundedDec.reverseGet(dec)
+  formatDec(deg, 2)
 
 @JSExportTopLevel("hms2deg")
 def hms2deg(hms: String): Double =
@@ -66,15 +70,86 @@ def dateToLocalObservingNight(date: js.Date): String =
 
 @JSExportTopLevel("observingNightAt")
 def observingNightAt(site: String, date: js.Date): String =
-  val validSite = Enumerated[Site]
+  LocalObservingNight.fromSiteAndInstant(toSite(site), toInstant(date)).toLocalDate.toString
+
+private def toSite(site: String): Site =
+  Enumerated[Site]
     .fromTag(site)
     .getOrElse(throw new IllegalArgumentException(s"Invalid site: $site"))
-  val millis    = date.getTime()
+
+private def toInstant(date: js.Date): Instant =
+  val millis = date.getTime()
   if millis.isNaN then throw new IllegalArgumentException("Invalid date")
-  LocalObservingNight
-    .fromSiteAndInstant(validSite, Instant.ofEpochMilli(millis.toLong))
-    .toLocalDate
-    .toString
+  Instant.ofEpochMilli(millis.toLong)
+
+@JSExportTopLevel("semesterAt")
+def semesterAt(site: String, date: js.Date): js.UndefOr[String] =
+  Semester.fromSiteAndInstant(toSite(site), toInstant(date)).map(_.format).orUndefined
+
+@JSExportTopLevel("programSemester")
+def programSemester(reference: String): js.UndefOr[String] =
+  ProgramReference.fromString
+    .getOption(reference)
+    .collect { case r: SemesterlyProgramReference => r.semester.format }
+    .orUndefined
+
+@JSExportTopLevel("proposalSemester")
+def proposalSemester(reference: String): js.UndefOr[String] =
+  ProposalReference.fromString.getOption(reference).map(_.semester.format).orUndefined
+
+private def unsafeDecimals(decimals: Int): Decimals =
+  Decimals
+    .from(decimals)
+    .valueOr(_ =>
+      throw new IllegalArgumentException(s"Invalid decimals: $decimals (must be 0 to 6)")
+    )
+
+@JSExportTopLevel("formatRa")
+def formatRa(deg: Double, decimals: Int): String =
+  MathValidators.formatRA(RightAscension.fromDoubleDegrees(deg), unsafeDecimals(decimals))
+
+@JSExportTopLevel("formatDec")
+def formatDec(deg: Double, decimals: Int): String =
+  MathValidators.formatDec(Declination.fromAngleWithCarry(Angle.fromDoubleDegrees(deg))._1,
+                           unsafeDecimals(decimals)
+  )
+
+@JSExportTopLevel("angularSeparation")
+def angularSeparation(ra1: Double, dec1: Double, ra2: Double, dec2: Double): Double =
+  def coordinates(ra: Double, dec: Double): Coordinates =
+    Coordinates(
+      RightAscension.fromDoubleDegrees(ra),
+      Declination
+        .fromDoubleDegrees(dec)
+        .getOrElse(throw new IllegalArgumentException(s"Invalid declination: $dec"))
+    )
+  Angle.decimalArcseconds
+    .get(coordinates(ra1, dec1).angularDistance(coordinates(ra2, dec2)))
+    .toDouble
+
+@JSExportTopLevel("bandInfo")
+def bandInfo(band: String): js.UndefOr[BandJS] =
+  fromOdbName[Band](band).map(BandJS(_)).orUndefined
+
+/** The value with this ODB enum name, which is its tag in screaming snake case. */
+private def fromOdbName[A](name: String)(using e: Enumerated[A]): Option[A] =
+  e.fromScreamingSnakeCaseTag(name)
+
+@JSExportTopLevel("imageQualityArcseconds")
+def imageQualityArcseconds(preset: String): js.UndefOr[Double] =
+  fromOdbName[ImageQuality.Preset](preset).map(_.toImageQuality.toArcSeconds.toDouble).orUndefined
+
+@JSExportTopLevel("cloudExtinctionPercentile")
+def cloudExtinctionPercentile(preset: String): js.UndefOr[Double] =
+  fromOdbName[CloudExtinction.Preset](preset).map(_.percentile.toPercent.toDouble).orUndefined
+
+@JSExportTopLevel("skyBackgroundPercentile")
+def skyBackgroundPercentile(skyBackground: String): js.UndefOr[Double] =
+  fromOdbName[SkyBackground](skyBackground).map(_.percentile.toPercent.toDouble).orUndefined
+
+@JSExportTopLevel("waterVaporPercentile")
+def waterVaporPercentile(waterVapor: String): js.UndefOr[Double] =
+  fromOdbName[WaterVapor](waterVapor).map(_.percentile.toPercent.toDouble).orUndefined
 
 private def tryParseId(maybeId: String, withGid: WithGid): js.UndefOr[String] =
   withGid.Id.parse(maybeId).orUndefined.map(_.toString)

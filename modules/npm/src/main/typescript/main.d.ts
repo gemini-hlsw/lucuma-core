@@ -16,6 +16,47 @@ export declare function dateToLocalObservingNight(date: Date): string;
  * @throws if the site or the date is invalid
  */
 export declare function observingNightAt(site: Site, date: Date): string;
+/**
+ * Semester (for example "2026B") at the site that contains the date. The semester changes at 14:00 site time
+ * on its last day. Undefined outside the years 2000 to 9999.
+ * @throws if the site or the date is invalid
+ */
+export declare function semesterAt(site: Site, date: Date): string | undefined;
+/** Semester of a program reference ("G-2027B-1234-Q" gives "2027B"), or undefined if the reference has none. */
+export declare function programSemester(reference: string): string | undefined;
+/** Semester of a proposal reference ("G-2027B-0123" gives "2027B"), or undefined if it is not a proposal reference. */
+export declare function proposalSemester(reference: string): string | undefined;
+
+/**
+ * Right ascension in degrees as HH:MM:SS with `decimals` decimal places (0 to 6).
+ * Rounds half up, with a carry through all fields, and 24h becomes 00:00:00.
+ * @throws if `decimals` is not from 0 to 6
+ */
+export declare function formatRa(deg: number, decimals: number): string;
+/**
+ * Declination in degrees as +DD:MM:SS with `decimals` decimal places (0 to 6).
+ * Rounds the magnitude half up, with a carry through all fields. A value that rounds to zero has a + sign.
+ * @throws if `decimals` is not from 0 to 6
+ */
+export declare function formatDec(deg: number, decimals: number): string;
+
+/**
+ * Angular separation in arcseconds between two positions in degrees.
+ * @throws if a declination is not from -90 to 90
+ */
+export declare function angularSeparation(ra1: number, dec1: number, ra2: number, dec2: number): number;
+
+/** Data for a band, by its ODB name (for example "SLOAN_U" or "GAIA_BP"), or undefined for an unknown name. */
+export declare function bandInfo(band: string): BandInfo | undefined;
+
+/** Upper limit in arcseconds of an image quality preset, by its ODB name (for example "POINT_EIGHT" gives 0.8). */
+export declare function imageQualityArcseconds(preset: string): number | undefined;
+/** Percentile of a cloud extinction preset, by its ODB name (for example "POINT_THREE" gives 70). */
+export declare function cloudExtinctionPercentile(preset: string): number | undefined;
+/** Percentile of a sky background, by its ODB name (for example "GRAY" gives 80). */
+export declare function skyBackgroundPercentile(skyBackground: string): number | undefined;
+/** Percentile of a water vapor value, by its ODB name (for example "WET" gives 100). */
+export declare function waterVaporPercentile(waterVapor: string): number | undefined;
 
 export declare function parseAttachmentId(maybeAttachmentId: string): string | undefined;
 export declare function parseCallForProposalsId(maybeCallForProposalsId: string): string | undefined;
@@ -42,6 +83,19 @@ export declare function toAngle(coord: number): Angle;
 export declare function toProperMotion(pmRa: number, pmDec: number): ProperMotion;
 
 type Site = 'GN' | 'GS';
+
+type BandInfo = {
+  /** Short name, for example "u" or "G_BP" */
+  readonly shortName: string;
+  /** Long name, for example "UV" */
+  readonly longName: string;
+  /** Start wavelength in pm */
+  readonly start: number;
+  /** Center wavelength in pm */
+  readonly center: number;
+  /** End wavelength in pm */
+  readonly end: number;
+};
 
 type RightAscension = {
   /** Right Ascension (RA) in degrees */
