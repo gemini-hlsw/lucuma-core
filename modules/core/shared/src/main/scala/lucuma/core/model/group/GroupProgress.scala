@@ -30,7 +30,8 @@ sealed trait GroupProgress:
   /**
    * The waivers that accept violations of the group's constraints that would
    * otherwise have made it unschedulable.  Only an ongoing, complete or
-   * unschedulable group may have them.
+   * unschedulable group may have them, and an empty group whose rejected
+   * elements are all waived.
    */
   def waived: List[GroupConstraintWaiver]
 
@@ -49,13 +50,16 @@ object GroupProgress:
   /**
    * The group has nothing to observe: no elements, or only inactive
    * observations, observations declared complete without ever having been
-   * observed, and empty subgroups.  It requires nothing, and its parent group
-   * leaves it out.
+   * observed, empty subgroups, and elements rejected in QA whose rejections
+   * are waived.  It requires nothing, and its parent group leaves it out.
+   * `waived` lists the waivers of its rejected elements, when that is why
+   * nothing is left.
    */
-  case object Empty extends GroupProgress:
+  final case class Empty(
+    override val waived: List[GroupConstraintWaiver] = Nil
+  ) extends GroupProgress:
     override def status: GroupStatus = GroupStatus.Empty
     override def completed: NonNegInt = NonNegInt.MinValue
-    override def waived: List[GroupConstraintWaiver] = Nil
     override def permitted: List[GroupConstraintViolation.Waivable] = Nil
 
   /** Nothing has started, so nothing is complete. */

@@ -12,9 +12,9 @@ import lucuma.core.util.WithGid
 /**
  * Acceptance of one violation of a group's constraints
  * (`GroupConstraintViolation`), say because the PI judged data taken at the
- * wrong time usable.  A waived violation no longer counts against the group,
- * while the constraint itself stays as written, so that any other violation
- * is still caught.
+ * wrong time usable, or no longer needs an observation rejected in QA.  A
+ * waived violation no longer counts against the group, while the constraint
+ * itself stays as written, so that any other violation is still caught.
  *
  * Only a waivable violation can be waived (`GroupConstraintViolation.Waivable`).
  * A waiver is granted only for a violation that has happened.  `granted` records
