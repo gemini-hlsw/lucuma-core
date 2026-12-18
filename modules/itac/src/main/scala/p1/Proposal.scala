@@ -32,7 +32,7 @@ case class Proposal(
   title: String,
   allocations: NonEmptyList[Allocation],
   scienceSubtype: ScienceSubtype = ScienceSubtype.Queue,
-  too: TooActivation = TooActivation.None,
+  maxTooActivation: TooActivation = TooActivation.None,
   groupTree: GroupTree[ItacObservation] = GroupTree.empty,
   cfpActive: DateInterval = DateInterval.between(LocalDate.now(), LocalDate.now()),
   rankings: Map[TimeAccountingCategory, PosBigDecimal] = Map.empty
@@ -187,9 +187,9 @@ object Proposal:
     reference: ProposalReference,
     allocations: NonEmptyList[Allocation],
     scienceSubtype: ScienceSubtype = ScienceSubtype.Queue,
-    too: TooActivation = TooActivation.None,
+    maxTooActivation: TooActivation = TooActivation.None,
     groupTree: GroupTree[ItacObservation] = GroupTree.empty,
     cfpActive: DateInterval = DateInterval.between(LocalDate.now(), LocalDate.now()),
     rankings: Map[TimeAccountingCategory, PosBigDecimal] = Map.empty
   ): Proposal =
-    apply(None, reference, "Unknown", "Unknown", allocations, scienceSubtype, too, groupTree, cfpActive, rankings)
+    apply(None, reference, "Unknown", "Unknown", allocations, scienceSubtype, maxTooActivation, groupTree, cfpActive, rankings)

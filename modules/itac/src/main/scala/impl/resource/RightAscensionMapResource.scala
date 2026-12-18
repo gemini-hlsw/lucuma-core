@@ -30,7 +30,7 @@ case class RightAscensionMapResource(val grp: RightAscensionMap[PerRightAscensio
   type T = RightAscensionMapResource
 
   def reserve(block: Block, queue: ProposalQueueBuilder): RejectMessage Either RightAscensionMapResource =
-    if (block.prop.too != TooActivation.None) reserveToo(block, queue) else reserveNonToo(block, queue)
+    if (block.obs.tooActivation != TooActivation.None) reserveToo(block, queue) else reserveNonToo(block, queue)
 
   // Splits the block into one block/RaReservation according to the amount of
   // time to distribute to each RaReservation.  If the split is successful,

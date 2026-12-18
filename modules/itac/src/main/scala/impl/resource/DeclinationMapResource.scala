@@ -78,7 +78,7 @@ final case class DeclinationMapResource(val bins: DeclinationMap[BoundedTime]) e
     }
 
   override def reserve(block: Block, queue: ProposalQueueBuilder): RejectMessage Either DeclinationMapResource =
-    block.prop.too match {
+    block.obs.tooActivation match {
       case TooActivation.None => reserveNormal(block, queue.band)
       case _ => reserveToo(block, queue.band)
     }

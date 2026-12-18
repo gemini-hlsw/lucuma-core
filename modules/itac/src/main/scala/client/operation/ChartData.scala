@@ -43,7 +43,7 @@ object ChartData {
 
                 os.foldMap { o =>
                   val scaledTime = o.time.toHours * ratio
-                  val hour       = if s.parentProposal.too != TooActivation.None then -1 else o.itacTarget.ra.toHourAngle.toDoubleDegrees.toInt //; case _ => o.target.ra.toHr.mag.toInt }
+                  val hour       = if s.parentProposal.maxTooActivation != TooActivation.None then -1 else o.itacTarget.ra.toHourAngle.toDoubleDegrees.toInt //; case _ => o.target.ra.toHr.mag.toInt }
                   val instrument = o.mode match
                       case m: FacilityObservingModeType           => m.instrument.shortName
                       case m: VisitorObservingModeType            => m.instrument.shortName

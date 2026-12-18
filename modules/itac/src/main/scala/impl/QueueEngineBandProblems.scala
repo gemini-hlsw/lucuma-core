@@ -35,7 +35,7 @@ object QueueEngineBandProblems {
   }
 
   val RapidTooOutsideBand1: Problem = {
-    case (p, b@(Band2 | Band3 | Band4)) if p.too >= TooActivation.Rapid =>
+    case (p, b@(Band2 | Band3 | Band4)) if p.maxTooActivation >= TooActivation.Rapid =>
       s"Rapid TOO proposal in $b"
   }
 

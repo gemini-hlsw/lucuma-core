@@ -28,7 +28,7 @@ object BandRestriction {
   def rapidToo: BandRestriction = rapidToo(Band1)
 
   def rapidToo(band: ScienceBand*) =
-    BandRestriction(RapidTooName, Set(band*)) { _.too >= TooActivation.Rapid }
+    BandRestriction(RapidTooName, Set(band*)) { _.maxTooActivation >= TooActivation.Rapid }
 
   def lgs: BandRestriction =
     BandRestriction(LgsName, Set(Band1, Band2)) { prop =>

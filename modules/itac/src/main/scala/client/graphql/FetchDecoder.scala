@@ -99,6 +99,7 @@ object FetchDecoder:
                         .orElse(Right(None))       
       state         <- hc.downFields("workflow", "value", "state").as[ObservationWorkflowState]
       target        <- hc.downFields("configuration", "target").as[ItacTarget]
+      tooActivation <- hc.downFields("schedulingConstraints", "tooActivation").as[TooActivation]
     yield (
       id,
       state match
@@ -108,6 +109,7 @@ object FetchDecoder:
               itacTarget    = target,
               constraintSet = constraintSet,
               time          = t,
+              tooActivation = tooActivation,
               lgs           = false, // TODO
               mode          = mode,
             )
@@ -185,7 +187,7 @@ object FetchDecoder:
             title          = name,
             allocations    = nel,
             scienceSubtype = scienceSubtype,
-            too            = maxTooActivation,
+            maxTooActivation            = maxTooActivation,
             cfpActive      = cfpActive,
             rankings       = rankings
           ),

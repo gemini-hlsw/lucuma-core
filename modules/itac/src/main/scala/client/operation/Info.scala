@@ -31,7 +31,7 @@ object Info:
               println(f"  ${Option.when(ss.length > 1)(s"Shard ${n+1} at ").orEmpty}${s.site}, ${s.allocation.duration.toHours}%2.2f h available, awarded by ${s.allocation.category.description}")
               println()
               s.observations.foreach: o =>
-                if (p.too == TooActivation.None) then
+                if (p.maxTooActivation == TooActivation.None) then
                   println(f"    ${o.time.toHours}%2.2f h, ${o.mode.tag}, ${o.itacTarget}")
                 else
                   println(f"    ${o.time.toHours}%2.2f h, ${o.mode.tag}, «TOO Target»")

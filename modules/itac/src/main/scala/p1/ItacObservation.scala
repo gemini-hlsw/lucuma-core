@@ -12,12 +12,14 @@ import lucuma.core.enums.Site
 import lucuma.core.model.ConstraintSet
 import lucuma.core.util.DateInterval
 import lucuma.core.util.TimeSpan
+import lucuma.core.enums.TooActivation
 
 
 case class ItacObservation(
   itacTarget: ItacTarget, // TODO: ToO
   constraintSet: ConstraintSet, 
   time: TimeSpan, // estimated time
+  tooActivation: TooActivation,
   lgs: Boolean = false, // TODO: compute this from observing mode?
   mode: ObservingModeType = ObservingModeType.GmosNorthLongSlit,
 ):

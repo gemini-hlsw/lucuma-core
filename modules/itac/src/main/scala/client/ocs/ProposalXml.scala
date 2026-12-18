@@ -245,6 +245,7 @@ object ProposalXml2:
                 itacTarget,
                 constraintSet,
                 hours, // TODO
+                TooActivation.None, // TODO
                 false, // TODO
                 observingMode
               )              
@@ -312,7 +313,7 @@ object ProposalXml2:
             title       = title,
             allocations = NonEmptyList.one(allocation),
             scienceSubtype  = proposalType.scienceSubtype,
-            too = ProposalType.TooActivation.getOption(proposalType).getOrElse(TooActivation.None),
+            maxTooActivation = ProposalType.TooActivation.getOption(proposalType).getOrElse(TooActivation.None),
             groupTree   = groupTree,
             cfpActive   = DateInterval.between(semester.start.localDate, semester.end.localDate),
             rankings    = Map.empty[TimeAccountingCategory, PosBigDecimal].withDefaultValue(ranking)

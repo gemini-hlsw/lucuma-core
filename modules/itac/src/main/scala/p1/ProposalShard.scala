@@ -39,8 +39,8 @@ class ProposalShard(
       site
     )
 
-  def too: TooActivation =
-    parentProposal.too
+  def maxTooActivation: TooActivation =
+    parentProposal.maxTooActivation
 
   /** 
    * Empty if the allocation is empty, otherwise all observations observable at `site`, scaled to
