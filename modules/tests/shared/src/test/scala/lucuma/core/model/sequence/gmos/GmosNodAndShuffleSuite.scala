@@ -19,6 +19,7 @@ import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.arb.ArbRefined
 import lucuma.core.math.syntax.int.*
+import lucuma.core.model.mos.MosNodAndShuffle
 import lucuma.core.model.sequence.StepConfig
 import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.model.sequence.arb.ArbStepConfig
@@ -109,3 +110,42 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
   property("flats and arcs are taken without nod & shuffle"):
     forAll: (gcal: StepConfig.Gcal, observeClass: ObserveClass) =>
       assert(!GmosNodAndShuffle.appliesTo(gcal, observeClass))
+
+  test("equal positions are not a nod"):
+    assert(nodAndShuffle(q = 2).hasNod)
+    assert(!nodAndShuffle(q = 0).hasNod)
+
+  test("electronic offsetting is valid only for a nod it can follow"):
+    assert(nodAndShuffle(q = 2, useElectronicOffsetting = UseElectronicOffsetting.True).isElectronicOffsettingValid)
+    assert(!nodAndShuffle(q = 3, useElectronicOffsetting = UseElectronicOffsetting.True).isElectronicOffsettingValid)
+    assert(nodAndShuffle(q = 3).isElectronicOffsettingValid)
+
+  test("a MOS setup matches the shuffle distance and Y binning of its mask"):
+    val micro: MosNodAndShuffle = MosNodAndShuffle.MicroShuffle(64, 2, Angle.fromMicroarcseconds(3_200_000L))
+    val band: MosNodAndShuffle  = MosNodAndShuffle.BandShuffle(700, 1, 700, 0)
+    assert(nodAndShuffle(rows = 64).matchesMask(micro, yBin(GmosBinning.Two)))
+    assert(!nodAndShuffle(rows = 62).matchesMask(micro, yBin(GmosBinning.Two)))
+    assert(!nodAndShuffle(rows = 64).matchesMask(micro, yBin(GmosBinning.One)))
+    assert(nodAndShuffle(rows = 700).matchesMask(band, yBin(GmosBinning.One)))
+    assert(!nodAndShuffle(rows = 700).matchesMask(MosNodAndShuffle.None, yBin(GmosBinning.One)))
+
+  test("only masks designed for nod & shuffle have a shuffle distance and a binning"):
+    val micro: MosNodAndShuffle = MosNodAndShuffle.MicroShuffle(64, 2, Angle.fromMicroarcseconds(3_200_000L))
+    assert(micro.isNodAndShuffle)
+    assertEquals(micro.designShuffleDistance, 64.some)
+    assertEquals(micro.designBinning, 2.some)
+    assert(!MosNodAndShuffle.None.isNodAndShuffle)
+    assertEquals(MosNodAndShuffle.None.designShuffleDistance, none)
+    assertEquals(MosNodAndShuffle.None.designBinning, none)
+
+  test("a dark shuffles as its science does, at rest and unguided"):
+    val science: GmosNodAndShuffle = nodAndShuffle(q = 2, useElectronicOffsetting = UseElectronicOffsetting.True, rows = 64, cycles = 7)
+    val dark: GmosNodAndShuffle    = science.forDark
+    assertEquals(dark.shuffleOffset, science.shuffleOffset)
+    assertEquals(dark.shuffleCycles, science.shuffleCycles)
+    assertEquals(dark.exposureTime(60.secTimeSpan), science.exposureTime(60.secTimeSpan))
+    assert(!dark.hasNod)
+    assertEquals(dark.telescopeConfigA.offset, Offset.Zero)
+    assertEquals(dark.telescopeConfigA.guiding, StepGuideState.Disabled)
+    assertEquals(dark.telescopeConfigB, dark.telescopeConfigA)
+    assertEquals(dark.forDark, dark)

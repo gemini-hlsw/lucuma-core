@@ -273,3 +273,14 @@ final class GmosNodAndShuffleConfigSuite extends DisciplineSuite:
     // 7 cycles x (2 x 60 s + 36 s)
     assertEquals(r.stepTime, 840.secTimeSpan)
     assertEquals(r.elapsedTime, 1092.secTimeSpan)
+
+  test("a time per position is valid as an even number of whole seconds"):
+    assert(GmosNodAndShuffleConfig.isTimePerPositionValid(60.secTimeSpan))
+    assert(GmosNodAndShuffleConfig.isTimePerPositionValid(2.secTimeSpan))
+    assert(!GmosNodAndShuffleConfig.isTimePerPositionValid(61.secTimeSpan))
+    assert(!GmosNodAndShuffleConfig.isTimePerPositionValid(60500.msTimeSpan))
+    assert(!GmosNodAndShuffleConfig.isTimePerPositionValid(TimeSpan.Zero))
+
+  test("the time per position of a step time is valid"):
+    forAll: (stepTime: TimeSpan, cycles: PosInt) =>
+      assert(GmosNodAndShuffleConfig.isTimePerPositionValid(GmosNodAndShuffleConfig.timePerPositionFor(stepTime, cycles)))
