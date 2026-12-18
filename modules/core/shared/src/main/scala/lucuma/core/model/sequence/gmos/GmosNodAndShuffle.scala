@@ -9,8 +9,13 @@ import eu.timepit.refined.cats.*
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.ObserveClass
+import lucuma.core.enums.OffsetPurpose
+import lucuma.core.enums.StepGuideState
+import lucuma.core.enums.TrackType
 import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
+import lucuma.core.math.Offset
+import lucuma.core.model.mos.MosNodAndShuffle
 import lucuma.core.model.sequence.StepConfig
 import lucuma.core.model.sequence.TelescopeConfig
 import lucuma.core.util.TimeSpan
@@ -47,6 +52,34 @@ final case class GmosNodAndShuffle(
   def allowsElectronicOffsetting: Boolean =
     nodDistance.toMicroarcseconds <= GmosNodAndShuffle.MaxElectronicOffsetNodDistance.toMicroarcseconds
 
+  /** Whether A and B differ: between equal positions the telescope does not nod. */
+  def hasNod: Boolean =
+    telescopeConfigA.offset =!= telescopeConfigB.offset
+
+  /** Electronic offsetting, where requested, needs a nod it can follow. */
+  def isElectronicOffsettingValid: Boolean =
+    useElectronicOffsetting.fold(allowsElectronicOffsetting, true)
+
+  /**
+   * Whether the shuffle distance and the Y binning are those the MOS `mask`
+   * was designed for.  False for a mask not designed for nod & shuffle.
+   */
+  def matchesMask(mask: MosNodAndShuffle, yBin: GmosYBinning): Boolean =
+    mask.designShuffleDistance.contains_(shuffleOffset.value) &&
+      mask.designBinning.contains_(yBin.value.count.value)
+
+  /**
+   * The nod & shuffle of the darks that calibrate this one: the same shuffle
+   * distance and cycles, with the telescope at rest and unguided.  A dark
+   * shuffles the charge but does not nod.
+   */
+  def forDark: GmosNodAndShuffle =
+    copy(
+      telescopeConfigA        = GmosNodAndShuffle.DarkPosition,
+      telescopeConfigB        = GmosNodAndShuffle.DarkPosition,
+      useElectronicOffsetting = UseElectronicOffsetting.False
+    )
+
   /** The shuffle distance on sky for a detector with the given pixel size. */
   def shuffleAngle(pixelSize: Angle): Angle =
     Angle.fromMicroarcseconds(pixelSize.toMicroarcseconds * shuffleOffset.value)
@@ -78,6 +111,9 @@ object GmosNodAndShuffle:
   private val PositionsPerCycle: Int      = 2
   private val SubexposuresPerPosition: Int = 2
 
+  private val DarkPosition: TelescopeConfig =
+    TelescopeConfig(Offset.Zero, StepGuideState.Disabled, OffsetPurpose.Object)
+
   /**
    * What the detector is asked to expose for at each visit to a nod position,
    * given the step's exposure time.
@@ -94,6 +130,14 @@ object GmosNodAndShuffle:
   def appliesTo(stepConfig: StepConfig, observeClass: ObserveClass): Boolean =
     (stepConfig === StepConfig.Science && observeClass =!= ObserveClass.Acquisition) ||
       stepConfig === StepConfig.Dark
+
+  /**
+   * Whether nod & shuffle is offered for a target that tracks as `trackType`.
+   * It guides with the GMOS OIWFS only, which cannot follow a nonsidereal
+   * target.
+   */
+  def isAvailableFor(trackType: TrackType): Boolean =
+    trackType === TrackType.Sidereal
 
   /** Longest nod that electronic offsetting can follow. */
   val MaxElectronicOffsetNodDistance: Angle =

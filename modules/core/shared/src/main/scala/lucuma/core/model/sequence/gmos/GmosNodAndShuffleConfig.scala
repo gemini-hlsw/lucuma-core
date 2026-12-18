@@ -222,17 +222,21 @@ object GmosNodAndShuffleConfig:
     mask.fold(beforeMask.some)(MosNodAndShuffle.microShuffle.getOption(_).map(fromMask))
 
   private def maskShuffleOffset(mask: MosNodAndShuffle): Option[PosInt] =
-    MosNodAndShuffle.microShuffle.getOption(mask).map(_.shuffleDistance)
-      .orElse(MosNodAndShuffle.bandShuffle.getOption(mask).map(_.shuffleDistance))
-      .flatMap(PosInt.from(_).toOption)
+    mask.designShuffleDistance.flatMap(PosInt.from(_).toOption)
 
   private def yBinning(count: Int): Option[GmosYBinning] =
     Enumerated[GmosYBinning].all.find(_.value.count.value === count)
 
   private def maskYBinning(mask: MosNodAndShuffle): Option[GmosYBinning] =
-    MosNodAndShuffle.microShuffle.getOption(mask).map(_.binning)
-      .orElse(MosNodAndShuffle.bandShuffle.getOption(mask).map(_.binning))
-      .flatMap(yBinning)
+    mask.designBinning.flatMap(yBinning)
+
+  /**
+   * Whether a step can run with `timePerPosition`: an even number of whole
+   * seconds, since each nod exposes for half of it.
+   */
+  def isTimePerPositionValid(timePerPosition: TimeSpan): Boolean =
+    timePerPosition.toMicroseconds > 0L &&
+      timePerPosition.toMicroseconds % TimePerPositionUnit.toMicroseconds === 0L
 
   /**
    * The most cycles of `timePerPosition` that keep a step within the cosmic
