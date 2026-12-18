@@ -14,6 +14,7 @@ import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.OffsetPurpose
 import lucuma.core.enums.StepGuideState
+import lucuma.core.enums.TrackType
 import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -149,3 +150,7 @@ final class GmosNodAndShuffleSuite extends DisciplineSuite:
     assertEquals(dark.telescopeConfigA.guiding, StepGuideState.Disabled)
     assertEquals(dark.telescopeConfigB, dark.telescopeConfigA)
     assertEquals(dark.forDark, dark)
+
+  test("nod & shuffle is offered for sidereal targets only"):
+    assert(GmosNodAndShuffle.isAvailableFor(TrackType.Sidereal))
+    assert(!GmosNodAndShuffle.isAvailableFor(TrackType.Nonsidereal))

@@ -11,6 +11,7 @@ import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.OffsetPurpose
 import lucuma.core.enums.StepGuideState
+import lucuma.core.enums.TrackType
 import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -129,6 +130,14 @@ object GmosNodAndShuffle:
   def appliesTo(stepConfig: StepConfig, observeClass: ObserveClass): Boolean =
     (stepConfig === StepConfig.Science && observeClass =!= ObserveClass.Acquisition) ||
       stepConfig === StepConfig.Dark
+
+  /**
+   * Whether nod & shuffle is offered for a target that tracks as `trackType`.
+   * It guides with the GMOS OIWFS only, which cannot follow a nonsidereal
+   * target.
+   */
+  def isAvailableFor(trackType: TrackType): Boolean =
+    trackType === TrackType.Sidereal
 
   /** Longest nod that electronic offsetting can follow. */
   val MaxElectronicOffsetNodDistance: Angle =
