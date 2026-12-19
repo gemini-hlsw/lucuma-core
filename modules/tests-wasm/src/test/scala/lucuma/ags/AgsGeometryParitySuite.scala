@@ -26,6 +26,8 @@ import lucuma.core.math.syntax.int.*
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
 import lucuma.core.model.sequence.gmos.GmosIfuFpu
 
+import scala.util.control.NonFatal
+
 /**
  * Cross-engine parity: every `AgsParams` variant evaluated with JTS and with the wasm kernel,
  * exercising the operations AGS performs on the results (`SingleProbeAgsParams.posCalculations`):
@@ -146,7 +148,7 @@ class AgsGeometryParitySuite extends munit.FunSuite with WasmKernelFixture:
 
   private def attempt[A](clue: String)(a: => A): A =
     try a
-    catch case t: Throwable => fail(s"$clue threw ${t.getClass.getSimpleName}: ${t.getMessage}")
+    catch case NonFatal(t) => fail(s"$clue threw ${t.getClass.getSimpleName}: ${t.getMessage}")
 
   private def assertAngle(w: Angle, j: Angle, clue: String, tol: Long = AngleTol): Unit =
     val d = µas(w - j).abs

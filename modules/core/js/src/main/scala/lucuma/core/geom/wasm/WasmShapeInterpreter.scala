@@ -13,6 +13,7 @@ import lucuma.core.math.Offset
 import scala.collection.mutable.ArrayBuffer
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.Float64Array
+import scala.util.control.NonFatal
 
 /**
  * `ShapeInterpreter` over the wasm kernel. Mirrors `JtsShapeInterpreter` case by case (100-point
@@ -62,7 +63,7 @@ object WasmShapeInterpreter extends ShapeInterpreter:
     var primary: Option[Throwable] = None
     try f
     catch
-      case t: Throwable =>
+      case NonFatal(t) =>
         primary = Some(t)
         throw t
     finally
@@ -77,7 +78,7 @@ object WasmShapeInterpreter extends ShapeInterpreter:
     arena.foreach: s =>
       try s.free()
       catch
-        case t: Throwable =>
+        case NonFatal(t) =>
           primary.orElse(first) match
             case Some(p) => p.addSuppressed(t)
             case None    => first = Some(t)
@@ -132,7 +133,7 @@ object WasmShapeInterpreter extends ShapeInterpreter:
       val hx =
         try go(x)
         catch
-          case t: Throwable =>
+          case NonFatal(t) =>
             LucumaWasm.free(acc)
             throw t
       try LucumaWasm.op(kind, acc, hx)
