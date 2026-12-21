@@ -9,7 +9,6 @@ import cats.syntax.eq.*
 import eu.timepit.refined.cats.*
 import eu.timepit.refined.types.numeric.PosShort
 import lucuma.core.enums.GroupConstraintsType
-import lucuma.core.util.TimeSpan
 import monocle.Focus
 import monocle.Lens
 import monocle.Prism
@@ -39,34 +38,20 @@ object GroupConstraints:
 
   /**
    * An AND group's constraints.  An ordered group's elements must complete in
-   * order.  Each element after the first must start no earlier than
-   * `minimumInterval` after the one before it completes, and complete no
-   * later than `maximumInterval` after it; a violation of either makes the
-   * group unschedulable only when `strictIntervals` is set.  A same-night
-   * group's elements must all complete on one night, and the per-night limits
-   * bound how many complete on any night with completions.
+   * order.  `timing` says when they are observed relative to one another, and
+   * on which nights.
    */
   final case class And(
-    ordered:                     Boolean,
-    minimumInterval:             Option[TimeSpan],
-    maximumInterval:             Option[TimeSpan],
-    strictIntervals:             Boolean,
-    sameNight:                   Boolean,
-    minimumObservationsPerNight: Option[PosShort],
-    maximumObservationsPerNight: Option[PosShort]
+    ordered: Boolean,
+    timing:  GroupTiming
   ) extends GroupConstraints derives Eq
 
   object And:
     val Default: And =
-      And(false, None, None, false, false, None, None)
+      And(false, GroupTiming.Default)
 
-    val ordered: Lens[And, Boolean]                              = Focus[And](_.ordered)
-    val minimumInterval: Lens[And, Option[TimeSpan]]             = Focus[And](_.minimumInterval)
-    val maximumInterval: Lens[And, Option[TimeSpan]]             = Focus[And](_.maximumInterval)
-    val strictIntervals: Lens[And, Boolean]                      = Focus[And](_.strictIntervals)
-    val sameNight: Lens[And, Boolean]                            = Focus[And](_.sameNight)
-    val minimumObservationsPerNight: Lens[And, Option[PosShort]] = Focus[And](_.minimumObservationsPerNight)
-    val maximumObservationsPerNight: Lens[And, Option[PosShort]] = Focus[And](_.maximumObservationsPerNight)
+    val ordered: Lens[And, Boolean]    = Focus[And](_.ordered)
+    val timing: Lens[And, GroupTiming] = Focus[And](_.timing)
 
   /** An OR group's constraints: how many of its elements it requires. */
   final case class Or(

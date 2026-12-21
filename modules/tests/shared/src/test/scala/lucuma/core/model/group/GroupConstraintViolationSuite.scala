@@ -25,6 +25,7 @@ final class GroupConstraintViolationSuite extends DisciplineSuite:
       GroupConstraintViolationCode.Order,
       GroupConstraintViolationCode.MinimumInterval,
       GroupConstraintViolationCode.MaximumInterval,
+      GroupConstraintViolationCode.Consecutive,
       GroupConstraintViolationCode.SameNight,
       GroupConstraintViolationCode.ObservationsPerNightMinimum,
       GroupConstraintViolationCode.ObservationsPerNightMaximum,

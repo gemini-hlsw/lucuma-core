@@ -4,11 +4,10 @@
 package lucuma.core.model.group
 package arb
 
+import cats.Order.catsKernelOrderingForOrder
 import lucuma.core.util.TimeSpan
 import lucuma.core.util.Timestamp
-import lucuma.core.util.TimestampInterval
 import lucuma.core.util.arb.ArbTimestamp
-import lucuma.core.util.arb.ArbTimestampInterval
 import org.scalacheck.Arbitrary
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Cogen
@@ -16,33 +15,41 @@ import org.scalacheck.Gen
 
 trait ArbGroupWindow:
   import ArbTimestamp.given
-  import ArbTimestampInterval.given
 
-  // Intervals with no end of their own as well as bounded ones.
-  private val genInterval: Gen[TimestampInterval] =
-    Gen.oneOf(arbitrary[Timestamp].map(TimestampInterval.from), arbitrary[TimestampInterval])
+  given Arbitrary[GroupWindowInterval] =
+    Arbitrary:
+      for
+        ts <- Gen.listOfN(3, arbitrary[Timestamp]).map(_.sorted)
+        l  <- Gen.option(Gen.const(ts(1)))
+        e  <- Gen.option(Gen.const(ts(2)))
+      yield GroupWindowInterval.unsafeFrom(ts(0), l, e)
 
-  // A timestamp within `i`, its ends included.
-  private def genWithin(i: TimestampInterval): Gen[Timestamp] =
-    Gen.choose(0L, i.timeSpan.toMicroseconds).map(d => i.start +| TimeSpan.unsafeFromMicroseconds(d))
+  // A timestamp from `t0` to `t1`, both included.
+  private def genBetween(t0: Timestamp, t1: Timestamp): Gen[Timestamp] =
+    Gen.choose(0L, TimeSpan.between(t0, t1).toMicroseconds).map(d => t0 +| TimeSpan.unsafeFromMicroseconds(d))
 
-  // An interval within `allowed`, as `preferred` always is.  It has no end of
-  // its own only if `allowed` has none either.
-  private def genPreferred(allowed: TimestampInterval): Gen[TimestampInterval] =
+  // An interval within `allowed`, as `preferred` always is: it starts no
+  // earlier, and has each limit that `allowed` has, no later.
+  private def genPreferred(allowed: GroupWindowInterval): Gen[GroupWindowInterval] =
+    val lastStart = (allowed.latestStart.toList ++ allowed.end.toList).minOption.getOrElse(Timestamp.Max)
     for
-      s <- genWithin(allowed)
-      e <- if allowed.end == Timestamp.Max then Gen.oneOf(Gen.const(Timestamp.Max), genWithin(allowed))
-           else genWithin(allowed)
-    yield TimestampInterval.between(s, e)
+      s <- genBetween(allowed.start, lastStart)
+      l <- genBetween(s, lastStart).flatMap(t => if allowed.latestStart.isDefined then Gen.some(t) else Gen.option(t))
+      m  = l.getOrElse(s)
+      e <- genBetween(m, allowed.end.getOrElse(Timestamp.Max)).flatMap(t => if allowed.end.isDefined then Gen.some(t) else Gen.option(t))
+    yield GroupWindowInterval.unsafeFrom(s, l, e)
 
   given Arbitrary[GroupWindow] =
     Arbitrary:
       for
-        a <- genInterval
+        a <- arbitrary[GroupWindowInterval]
         p <- Gen.option(genPreferred(a))
       yield GroupWindow(p, a)
 
+  given Cogen[GroupWindowInterval] =
+    Cogen[(Timestamp, Option[Timestamp], Option[Timestamp])].contramap(i => (i.start, i.latestStart, i.end))
+
   given Cogen[GroupWindow] =
-    Cogen[(Option[TimestampInterval], TimestampInterval)].contramap(w => (w.preferred, w.allowed))
+    Cogen[(Option[GroupWindowInterval], GroupWindowInterval)].contramap(w => (w.preferred, w.allowed))
 
 object ArbGroupWindow extends ArbGroupWindow

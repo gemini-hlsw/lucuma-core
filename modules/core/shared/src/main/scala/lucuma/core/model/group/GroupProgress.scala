@@ -37,8 +37,8 @@ sealed trait GroupProgress:
 
   /**
    * The violations of the group's constraints that its own settings let pass,
-   * so that no waiver is needed for them: for now, the minimum and maximum
-   * interval violations of a group whose intervals aren't strict.  They are
+   * so that no waiver is needed for them: the interval violations of a cadence,
+   * and the broken sequence of a consecutive group, that isn't strict.  They are
    * reported, but don't make the group unschedulable.  A violation that a
    * waiver accepts is listed by its waiver in `waived` instead.  Only an
    * ongoing, complete or unschedulable group may have them.
