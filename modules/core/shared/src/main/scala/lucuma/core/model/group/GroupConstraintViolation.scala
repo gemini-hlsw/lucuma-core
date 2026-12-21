@@ -38,22 +38,30 @@ object GroupConstraintViolation:
     case Order(element: Either[Group.Id, Observation.Id])
 
     /**
-     * An element started before the minimum interval had passed since the
-     * completion of `after`, the element completed before it.
+     * An element started before a cadence's minimum interval had passed since
+     * the start of `after`, the element started before it.
      */
     case MinimumInterval(after: Either[Group.Id, Observation.Id])
 
     /**
-     * The next element after `after` completed later than the maximum
-     * interval after it, or the maximum interval since its completion has
+     * The next element after `after` started later than a cadence's maximum
+     * interval after it did, or the maximum interval since it started has
      * passed without another.
      */
     case MaximumInterval(after: Either[Group.Id, Observation.Id])
 
     /**
-     * A same-night group's completions on `night` didn't finish it:
-     * completions followed on a later night, or the night ended (or would end
-     * before the minimum interval passed) with elements still to observe.
+     * A consecutive group's sequence was broken after `after` completed:
+     * another observation came before the next element, or the next element
+     * started too long after it, or hasn't started and too long has passed.
+     * It is one violation however many of these happened.
+     */
+    case Consecutive(after: Either[Group.Id, Observation.Id])
+
+    /**
+     * A same-night or consecutive group's completions on `night` didn't finish
+     * it: completions followed on a later night, or the night ended (or would
+     * end before the minimum interval passed) with elements still to observe.
      */
     case SameNight(night: ObservingNight)
 
@@ -85,6 +93,7 @@ object GroupConstraintViolation:
         case Order(_)                       => GroupConstraintViolationCode.Order
         case MinimumInterval(_)             => GroupConstraintViolationCode.MinimumInterval
         case MaximumInterval(_)             => GroupConstraintViolationCode.MaximumInterval
+        case Consecutive(_)                 => GroupConstraintViolationCode.Consecutive
         case SameNight(_)                   => GroupConstraintViolationCode.SameNight
         case ObservationsPerNightMinimum(_) => GroupConstraintViolationCode.ObservationsPerNightMinimum
         case ObservationsPerNightMaximum(_) => GroupConstraintViolationCode.ObservationsPerNightMaximum
@@ -98,14 +107,11 @@ object GroupConstraintViolation:
    */
   enum Unwaivable extends GroupConstraintViolation:
 
-    /** A same-night group has observations at more than one site. */
-    case SameNightMultipleSites
-
     /**
-     * A group with observations-per-night limits has observations at more
-     * than one site, so its nights are ambiguous.
+     * A group with a cadence, consecutive timing or a night limit has
+     * observations at more than one site.
      */
-    case ObservationsPerNightMultipleSites
+    case MultipleSites
 
     /** Too few viable elements remain to reach an OR group's minimum. */
     case InsufficientElements
@@ -115,10 +121,9 @@ object GroupConstraintViolation:
 
     override def code: GroupConstraintViolationCode =
       this match
-        case SameNightMultipleSites            => GroupConstraintViolationCode.SameNightMultipleSites
-        case ObservationsPerNightMultipleSites => GroupConstraintViolationCode.ObservationsPerNightMultipleSites
-        case InsufficientElements              => GroupConstraintViolationCode.InsufficientElements
-        case SubgroupUnschedulable(_)          => GroupConstraintViolationCode.SubgroupUnschedulable
+        case MultipleSites            => GroupConstraintViolationCode.MultipleSites
+        case InsufficientElements     => GroupConstraintViolationCode.InsufficientElements
+        case SubgroupUnschedulable(_) => GroupConstraintViolationCode.SubgroupUnschedulable
 
   object Waivable:
     given Eq[Waivable] = Eq.fromUniversalEquals
