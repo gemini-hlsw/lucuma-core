@@ -45,6 +45,15 @@ sealed trait GroupProgress:
    */
   def permitted: List[GroupConstraintViolation.Waivable]
 
+  /**
+   * The violations that block the group: the `violations` of an
+   * unschedulable group, and none for any other status.
+   */
+  def blockingViolations: List[GroupConstraintViolation] =
+    this match
+      case u: GroupProgress.Unschedulable => u.violations.toList
+      case _                              => Nil
+
 object GroupProgress:
 
   /**

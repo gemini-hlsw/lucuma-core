@@ -3,6 +3,7 @@
 
 package lucuma.core.enums
 
+import lucuma.core.util.Display
 import lucuma.core.util.Enumerated
 
 /**
@@ -34,3 +35,14 @@ enum GroupStatus(val tag: String) derives Enumerated:
 
   /** The group can no longer be completed without human intervention. */
   case Unschedulable extends GroupStatus("unschedulable")
+
+object GroupStatus:
+
+  /** The status as shown to users, for example "Can't complete". */
+  given Display[GroupStatus] =
+    Display.byShortName:
+      case Empty         => "Empty"
+      case Pending       => "Not started"
+      case Ongoing       => "In progress"
+      case Complete      => "Complete"
+      case Unschedulable => "Can't complete"
