@@ -29,6 +29,7 @@ object Expansion:
    *                only carried through to the stops
    * @param filters filters in the order they are visited, each with the object
    *                exposures it requires
+   * @param exposuresPerOffset exposures taken at each position, object or sky
    * @param roundUp finish every cycle and every position, even past the
    *                required exposures
    */
@@ -77,7 +78,7 @@ object Expansion:
     def segmentCounts(remaining: Int): List[(Segment, List[Int])] =
       in.pattern.segments.toList
         .mapAccumulate(remaining): (rem, s) =>
-          if s.isSky then (rem, (s, List.fill(s.count.fold(0)(_.value))(1)))
+          if s.isSky then (rem, (s, List.fill(s.count.fold(0)(_.value))(e)))
           else
             val sizes = s.count match
               case None    => stopSizes(rem, e, in.roundUp)

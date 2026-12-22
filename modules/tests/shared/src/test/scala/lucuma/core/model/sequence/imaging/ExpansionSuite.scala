@@ -222,8 +222,26 @@ class ExpansionSuite extends FunSuite:
     val pat = pattern(random())(all(0))
     assertEquals(run(pat, List("J" -> 7), e = 3, roundUp = false).map(_.exposures), List(3, 3, 1))
     assertEquals(run(pat, List("J" -> 7), e = 3).map(_.exposures), List(3, 3, 3))
-    // sky positions always get one exposure
-    assertEquals(counts(run(objectThenSky, List("J" -> 12), e = 3)), (15, 5))
+    // sky positions get as many as object positions, and are never cut short
+    assertEquals(counts(run(objectThenSky, List("J" -> 12), e = 3)), (15, 15))
+    assertEquals(counts(run(objectThenSky, List("J" -> 7), e = 3, roundUp = false)), (7, 15))
+
+  test("exposures per offset at sky positions, repeating"):
+    val stops = run(pattern(objectThenSky.generators.toList*)(seg(0, Object, 1), seg(1, Sky, 1)), List("J" -> 6), e = 3)
+    assertEquals(stops.map(s => (s.telescopeConfig.purpose, s.exposures, s.atom)), List((Object, 3, 0.some), (Sky, 3, 0.some), (Object, 3, 1.some), (Sky, 3, 1.some)))
+
+  test("exposures per offset at sky positions, single pass"):
+    val stops = run(skyBracket, List("r" -> 12), e = 3)
+    assertEquals(counts(stops), (12, 12))
+    assertEquals(atoms(stops), 1)
+    assertEquals(stops.map(s => (s.telescopeConfig.purpose, s.exposures)), (List.fill(2)(Sky) ++ List.fill(4)(Object) ++ List.fill(2)(Sky)).tupleRight(3))
+
+  test("exposures per offset at sky positions, single pass interleaved"):
+    val stops = run(skyBracket, List("g" -> 4, "r" -> 8), FilterOrder.Interleaved, e = 2)
+    assertEquals(counts(stops), (12, 32))
+    assertEquals(atoms(stops), 2)
+    assertEquals(stops.size, 22)
+    assert(stops.forall(_.exposures === 2))
 
   test("no generator: object at the base position, no sky"):
     val stops = run(pattern(NoOffsets, NoOffsets)(seg(1, Sky, 2), all(0), seg(1, Sky, 2)), List("J" -> 3))
@@ -261,23 +279,22 @@ class ExpansionSuite extends FunSuite:
     assertEquals(stops.map(_.telescopeConfig), cycle ++ cycle ++ cycle)
 
   test("OT GS-2026B-Q-136-56: two exposures at each object and sky position"):
-    // a sky position gets one exposure, so each one is listed twice
-    val pat   = pattern(
-      list(StepGuideState.Enabled, corners*),
-      list(StepGuideState.Disabled, skyCorners.flatMap(o => List(o, o))*)
-    )(seg(0, Object, 1), seg(1, Sky, 2))
+    val pat   = pattern(list(StepGuideState.Enabled, corners*), list(StepGuideState.Disabled, skyCorners*))(
+      seg(0, Object, 1), seg(1, Sky, 1)
+    )
     val stops = run(pat, List("J" -> 8), e = 2)
     assertEquals(counts(stops), (8, 8))
     assertEquals(
       stops.map(s => (s.telescopeConfig.offset, s.exposures)),
-      corners.zip(skyCorners).flatMap((o, s) => List((o, 2), (s, 1), (s, 1)))
+      corners.zip(skyCorners).flatMap((o, s) => List((o, 2), (s, 2)))
     )
 
   test("OT GS-2026A-Q-126-8: random object, then random sky, in 11 cycles"):
     val stops = run(pattern(random(), random(pq(360, 360)))(seg(0, Object, 4), seg(1, Sky, 5)), List("K" -> 132), e = 3)
-    assertEquals(counts(stops), (132, 55))
+    // the OT took one exposure at each sky position, 55 in all
+    assertEquals(counts(stops), (132, 165))
     assertEquals(atoms(stops), 11)
-    assertEquals(stops.take(9).map(s => (s.telescopeConfig.purpose, s.exposures)), List.fill(4)((Object, 3)) ++ List.fill(5)((Sky, 1)))
+    assertEquals(stops.take(9).map(s => (s.telescopeConfig.purpose, s.exposures)), List.fill(4)((Object, 3)) ++ List.fill(5)((Sky, 3)))
     assertEquals(stops.map(_.telescopeConfig.offset).distinct.size, 99)
     assert(stops.forall(s => (s.telescopeConfig.guiding === StepGuideState.Enabled) === (s.telescopeConfig.purpose === Object)))
 
