@@ -84,7 +84,9 @@ trait ArbProgramReference extends ArbReference {
       for {
         c <- Gen.alphaNumChar.map(_.toUpper)
         s <- Gen.alphaNumStr.map(_.toUpperCase)
-        d  = s"$c$s"
+        n <- Gen.choose(0, 2)
+        p <- Gen.listOfN(n, Gen.zip(Gen.alphaUpperChar, Gen.alphaNumStr.map(_.toUpperCase)).map((a, b) => s"-$a$b"))
+        d  = s"$c$s${p.mkString}"
       } yield Description.unsafeFrom(d)
     }
 
