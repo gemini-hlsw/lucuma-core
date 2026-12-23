@@ -4,6 +4,7 @@
 package lucuma.core
 package enums
 
+import cats.syntax.order.*
 import lucuma.core.syntax.timespan.*
 import lucuma.core.util.Display
 import lucuma.core.util.Enumerated
@@ -40,3 +41,17 @@ object GnirsReadMode:
     else if (exposureSeconds <= 20) GnirsReadMode.Bright
     else if (exposureSeconds <= 60) GnirsReadMode.Faint
     else GnirsReadMode.VeryFaint
+
+  /**
+   * The read mode of a time and count science exposure of `t` when none is
+   * chosen.  Spectroscopy follows `forExposureTime`.  Imaging only leaves
+   * Bright for exposures below its minimum, so Faint and Very faint are
+   * always an explicit choice there.
+   * https://app.shortcut.com/lucuma/story/10909
+   */
+  def auto(scienceMode: ScienceMode, t: TimeSpan): GnirsReadMode =
+    scienceMode match
+      case ScienceMode.Spectroscopy => forExposureTime(t)
+      case ScienceMode.Imaging      =>
+        if t < GnirsReadMode.Bright.minimumExposureTime then GnirsReadMode.VeryBright
+        else GnirsReadMode.Bright

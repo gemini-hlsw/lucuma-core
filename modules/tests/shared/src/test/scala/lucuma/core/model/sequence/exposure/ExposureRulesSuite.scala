@@ -16,6 +16,7 @@ import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.GnirsReadMode
 import lucuma.core.enums.ObservationValidationCode
 import lucuma.core.enums.ObserveClass
+import lucuma.core.enums.ScienceMode
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.SmartGcalType
 import lucuma.core.enums.UseElectronicOffsetting
@@ -45,6 +46,7 @@ import lucuma.core.model.sequence.scorpio.ScorpioDynamicConfig
 import lucuma.core.model.sequence.scorpio.arb.ArbScorpioChannelConfig.given
 import lucuma.core.model.sequence.scorpio.arb.ArbScorpioDynamicConfig.given
 import lucuma.core.syntax.timespan.*
+import lucuma.core.util.Enumerated
 import lucuma.core.util.TimeSpan
 import munit.FunSuite
 import org.scalacheck.Arbitrary
@@ -98,6 +100,47 @@ class ExposureRulesSuite extends FunSuite:
     assertEquals(check(ExposureRules.gnirs(GnirsReadMode.Bright), secs(0.5)).map(_.isError), List(true))
     assertEquals(check(ExposureRules.gnirs(GnirsReadMode.Bright), secs(30)).map(_.isError), List(false))
     assertEquals(check(ExposureRules.gnirs(GnirsReadMode.VeryFaint), secs(3600)), Nil)
+
+  test("GNIRS read mode with none chosen"):
+    def spectroscopy(s: BigDecimal): GnirsReadMode = GnirsReadMode.auto(ScienceMode.Spectroscopy, secs(s))
+    def imaging(s: BigDecimal): GnirsReadMode      = GnirsReadMode.auto(ScienceMode.Imaging, secs(s))
+    assertEquals(spectroscopy(0.5), GnirsReadMode.VeryBright)
+    assertEquals(spectroscopy(0.6), GnirsReadMode.Bright)
+    assertEquals(spectroscopy(20), GnirsReadMode.Bright)
+    assertEquals(spectroscopy(20.5), GnirsReadMode.Faint)
+    assertEquals(spectroscopy(60), GnirsReadMode.Faint)
+    assertEquals(spectroscopy(60.5), GnirsReadMode.VeryFaint)
+    assertEquals(imaging(0.5), GnirsReadMode.VeryBright)
+    assertEquals(imaging(0.6), GnirsReadMode.Bright)
+    assertEquals(imaging(20.5), GnirsReadMode.Bright)
+    assertEquals(imaging(300), GnirsReadMode.Bright)
+
+  test("Flamingos 2 read mode with none chosen"):
+    assertEquals(Flamingos2ReadMode.auto(ScienceMode.Spectroscopy, secs(20)), Flamingos2ReadMode.Bright)
+    assertEquals(Flamingos2ReadMode.auto(ScienceMode.Spectroscopy, secs(21)), Flamingos2ReadMode.Medium)
+    assertEquals(Flamingos2ReadMode.auto(ScienceMode.Spectroscopy, secs(85)), Flamingos2ReadMode.Faint)
+    assertEquals(Flamingos2ReadMode.auto(ScienceMode.Imaging, secs(85)), Flamingos2ReadMode.Bright)
+
+  // Either side of every read mode minimum, warning limit and switch between read modes.
+  private val GnirsTimes: List[TimeSpan] =
+    List[BigDecimal](0.1, 0.2, 0.599, 0.6, 1.0, 1.001, 9.0, 18.0, 20.0, 20.001, 60.0, 60.001, 300.0).map(secs)
+
+  test("GNIRS rules with no read mode chosen are those of the read mode of each exposure time"):
+    Enumerated[ScienceMode].all.foreach: scienceMode =>
+      GnirsTimes.foreach: t =>
+        assertEquals(
+          check(ExposureRules.gnirsAuto(scienceMode), t),
+          check(ExposureRules.gnirs(GnirsReadMode.auto(scienceMode, t)), t),
+          s"${scienceMode.tag} at ${t.toMilliseconds} ms"
+        )
+
+  test("GNIRS with no read mode chosen warns only of a long imaging exposure"):
+    assertEquals(check(ExposureRules.gnirsAuto(ScienceMode.Spectroscopy), secs(300)), Nil)
+    assertEquals(check(ExposureRules.gnirsAuto(ScienceMode.Imaging), secs(20)), Nil)
+    assertEquals(
+      check(ExposureRules.gnirsAuto(ScienceMode.Imaging), secs(21)).map(_.message),
+      List("Exposure times above 20 s are not recommended for GNIRS bright read mode where a lower read noise mode is normally used.")
+    )
 
   test("errors hide warnings when checking rules directly"):
     val rules = ExposureRules.flamingos2(Flamingos2ReadMode.Bright)
