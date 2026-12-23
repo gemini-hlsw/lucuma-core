@@ -47,7 +47,10 @@ object GroupViolationView:
 
   /**
    * How to describe `violation` of a group with `constraints`.  `qaState`
-   * gives the QA state of a rejected observation, when it is known.
+   * gives the QA state of a rejected observation, when it is known.  A Pass
+   * state isn't shown: a per-observation calibration is rejected with its
+   * science observation whatever its own state, and an observation may have
+   * passed since it was rejected.
    */
   def of(
     violation:   GroupConstraintViolation,
@@ -100,7 +103,9 @@ object GroupViolationView:
           .fold("the maximum number of")(_.value.toString)
         waivable(w, s"More than $max observations completed on ${formatNight(n)}.", none, "")
       case w @ Waivable.RejectedElement(e @ Right(oid)) =>
-        val state = qaState(oid).fold("")(s => s" (${s.name})")
+        val state = qaState(oid)
+          .filterNot(_ === ObservationQaState.Pass)
+          .fold("")(s => s" (${s.name})")
         waivable(
           w,
           "",

@@ -91,6 +91,10 @@ class GroupViolationViewSuite extends munit.FunSuite:
     assert(v.hint.exists(_.contains("add a new observation to the group, then waive this one")))
     assertEquals(v.howToFix, none)
 
+  test("a rejected observation with a Pass QA state, such as a telluric rejected with its science, doesn't give it"):
+    val v = GroupViolationView.of(Waivable.RejectedElement(ObsId.asRight), and, _ => ObservationQaState.Pass.some)
+    assertEquals(v.message(name), "o-102 was rejected in QA, so it can't count toward this group.")
+
   test("a rejected subgroup says all of its elements were rejected"):
     val v = GroupViolationView.of(Waivable.RejectedElement(SubId.asLeft), and, _ => none)
     assertEquals(v.message(name), "Every element of subgroup Pairs was rejected in QA.")
