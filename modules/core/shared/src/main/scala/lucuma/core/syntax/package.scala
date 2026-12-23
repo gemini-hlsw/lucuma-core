@@ -25,5 +25,6 @@ object all
     with ToEnumeratedOps
     with ToUnitsOps
     with timespan
+    with ids
     with validation
     with effect

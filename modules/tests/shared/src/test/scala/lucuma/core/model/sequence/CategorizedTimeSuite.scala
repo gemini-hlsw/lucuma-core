@@ -9,8 +9,8 @@ import cats.syntax.monoid.*
 import cats.syntax.option.*
 import lucuma.core.enums.ChargeClass
 import lucuma.core.model.ServiceUser
-import lucuma.core.model.User
 import lucuma.core.model.sequence.arb.ArbCategorizedTime
+import lucuma.core.syntax.ids.*
 import lucuma.core.util.TimeSpan
 import lucuma.core.util.Timestamp
 import lucuma.core.util.arb.ArbEnumerated
@@ -87,7 +87,7 @@ final class CategorizedTimeSuite extends DisciplineSuite {
     val ms         = TimeSpan.unsafeFromMicroseconds(1000L)
     val correction = TimeChargeCorrection(
       Timestamp.Min,
-      ServiceUser(User.Id.fromLong(1L).get, "Test"),
+      ServiceUser(1L.userId, "Test"),
       ChargeClass.Program,
       TimeChargeCorrection.Op.Subtract,
       ms,

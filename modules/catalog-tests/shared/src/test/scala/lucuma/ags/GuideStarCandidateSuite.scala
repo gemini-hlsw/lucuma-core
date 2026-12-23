@@ -21,6 +21,7 @@ import lucuma.core.model.SiderealTracking
 import lucuma.core.model.SourceProfile
 import lucuma.core.model.SpectralDefinition
 import lucuma.core.model.Target
+import lucuma.core.syntax.ids.*
 import lucuma.core.util.Enumerated
 import lucuma.core.util.Of
 import munit.*
@@ -83,7 +84,7 @@ class GuideStarCandidateSuite extends DisciplineSuite {
       SpectralDefinition.BandNormalized(None, SortedMap.from(brightnesses))
     )
 
-  private val TargetId: Target.Id = Target.Id.fromLong(0x1fL).get
+  private val TargetId: Target.Id = 0x1fL.targetId
 
   private val Tracking: SiderealTracking = SiderealTracking.const(Coordinates.Zero)
 
