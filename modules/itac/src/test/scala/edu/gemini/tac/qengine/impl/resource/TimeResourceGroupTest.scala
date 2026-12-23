@@ -28,6 +28,7 @@ import lucuma.core.model.Semester
 import lucuma.core.model.Semester.YearInt
 import lucuma.core.util.Enumerated
 import lucuma.core.util.TimeSpan
+import lucuma.core.enums.AltairMode
 
 class CompositeTimeRestrictionResourceTest extends ItacSuite {
   import TimeAccountingCategory.US
@@ -43,7 +44,7 @@ class CompositeTimeRestrictionResourceTest extends ItacSuite {
   }
 
   private val lgsBin = TimeRestriction("lgs", TimeSpan.fromHoursBounded(1)) {
-    (_, obs, _) => obs.lgs
+    (_, obs, _) => obs.altairMode.isDefined
   }
 
   // 10% of 10 hours = 1 hr = 60 min
@@ -54,7 +55,8 @@ class CompositeTimeRestrictionResourceTest extends ItacSuite {
   private val grp = new CompositeTimeRestrictionResource(lst)
 
   private def mkProp(wv: WaterVapor, lgs: Boolean): ProposalShard =
-    val p = Proposal.forTesting(ProposalReference(Semester(YearInt.unsafeFrom(2026), Half.A), PosInt.unsafeFrom(1)), NonEmptyList.one(alloc), groupTree = GroupTree.from(ItacObservation(target, conds(wv), TimeSpan.fromHoursBounded(10), lgs)))
+    val am = if lgs then Some(AltairMode.Lgs) else None
+    val p = Proposal.forTesting(ProposalReference(Semester(YearInt.unsafeFrom(2026), Half.A), PosInt.unsafeFrom(1)), NonEmptyList.one(alloc), groupTree = GroupTree.from(ItacObservation(target, conds(wv), TimeSpan.fromHoursBounded(10), altairMode = am)))
     p.shardFor(Site.GN, alloc.category, alloc.scienceBand)
 
   test("testReserveWv") {

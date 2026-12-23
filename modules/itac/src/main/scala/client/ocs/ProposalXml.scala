@@ -246,8 +246,8 @@ object ProposalXml2:
                 constraintSet,
                 hours, // TODO
                 TooActivation.None, // TODO
-                false, // TODO
-                observingMode
+                observingMode,
+                None, // TODO
               )              
 
       def queue: F[ProposalType] =

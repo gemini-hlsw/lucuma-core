@@ -42,6 +42,7 @@ import lucuma.core.util.TimeSpan
 
 import java.time.LocalDate
 import eu.timepit.refined.types.numeric.PosBigDecimal
+import lucuma.core.enums.AltairMode
 
 object FetchDecoder:
 
@@ -93,6 +94,7 @@ object FetchDecoder:
       id            <- hc.downFields("id").as[Observation.Id]
       mode          <- hc.downFields("configuration", "observingMode", "mode").as[ObservingModeType]
       constraintSet <- hc.downFields("configuration", "conditions").as[ConstraintSet]
+      altairMode    <- hc.downFields("configuration", "altairMode").as[Option[AltairMode]]
       time          <- hc.downFields("execution", "digest", "value", "fullTimeEstimate", "program", "microseconds")
                         .as[BigDecimal]
                         .map(ms => Some(TimeSpan.fromMicrosecondsBounded(ms)))
@@ -110,7 +112,7 @@ object FetchDecoder:
               constraintSet = constraintSet,
               time          = t,
               tooActivation = tooActivation,
-              lgs           = false, // TODO
+              altairMode    = altairMode,
               mode          = mode,
             )
         case s @ (
@@ -145,7 +147,7 @@ object FetchDecoder:
     for 
       id              <- hc.downField("id").as[Group.Id]
       parentId        <- hc.downField("parentId").as[Option[Group.Id]]
-      minimumRequired <- hc.downField("minimumRequired").as[Option[NonNegShort]]
+      minimumRequired <- hc.downFields("constraints", "minimumRequired").as[Option[NonNegShort]]
     yield GroupTree.Item.Node(id, parentId, minimumRequired)
 
   given Decoder[GroupTree.Item[Observation.Id]] = hc =>

@@ -33,7 +33,7 @@ object BandRestriction {
   def lgs: BandRestriction =
     BandRestriction(LgsName, Set(Band1, Band2)) { prop =>
       prop.allocation.scienceBand >= ScienceBand.Band3 &&
-      prop.observations.exists(_.lgs)
+      prop.observations.exists(_.altairMode.isDefined)
     }
 
   // TODO:

@@ -39,7 +39,7 @@ object TimeRestriction {
 
   def lgs(limit: TimeSpan) =
     TimeRestriction("LGS Queue Time Limit", limit) {
-      (_, obs, _) => obs.lgs
+      (_, obs, _) => obs.altairMode.isDefined
     }
 
   given Resource2[TimeRestriction[BoundedTime]] =

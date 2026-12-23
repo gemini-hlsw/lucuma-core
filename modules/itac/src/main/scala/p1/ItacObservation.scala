@@ -13,15 +13,16 @@ import lucuma.core.model.ConstraintSet
 import lucuma.core.util.DateInterval
 import lucuma.core.util.TimeSpan
 import lucuma.core.enums.TooActivation
+import lucuma.core.enums.AltairMode
 
 
 case class ItacObservation(
   itacTarget: ItacTarget, // TODO: ToO
   constraintSet: ConstraintSet, 
   time: TimeSpan, // estimated time
-  tooActivation: TooActivation,
-  lgs: Boolean = false, // TODO: compute this from observing mode?
+  tooActivation: TooActivation = TooActivation.None,
   mode: ObservingModeType = ObservingModeType.GmosNorthLongSlit,
+  altairMode: Option[AltairMode] = None,
 ):
 
   /** Is the instrument available at the given site, for any amount of time in the given date interval? */
