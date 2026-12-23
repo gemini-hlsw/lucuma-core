@@ -25,6 +25,7 @@ import lucuma.core.enums.GnirsGrating
 import lucuma.core.enums.GnirsPrism
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.SchedulingMode
+import lucuma.core.enums.ScorpioFilter
 import lucuma.core.enums.ScorpioFpu
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.VisitorObservingModeType
@@ -106,6 +107,7 @@ object Configuration:
     def gnirsIfu:           Option[GnirsIfu            ] = Some(this).collect { case m: GnirsIfu             => m }
     def gnirsImaging:       Option[GnirsImaging        ] = Some(this).collect { case m: GnirsImaging         => m }
     def igrins2LongSlit:    Option[Igrins2LongSlit.type] = Some(this).collect { case m: Igrins2LongSlit.type => m }
+    def scorpioImaging:     Option[ScorpioImaging      ] = Some(this).collect { case m: ScorpioImaging       => m }
     def scorpioLongSlit:    Option[ScorpioLongSlit     ] = Some(this).collect { case m: ScorpioLongSlit      => m }
     def visitor:            Option[Visitor]              = Some(this).collect { case m: Visitor              => m }
 
@@ -114,10 +116,11 @@ object Configuration:
         case (Flamingos2LongSlit(d1),    Flamingos2LongSlit(d2)) => d1 === d2
         case (Flamingos2Mos(d1),         Flamingos2Mos(d2))      => d1 === d2
         case (GhostIfu(r1),              GhostIfu(r2))           => r1 === r2
-        case (GmosNorthLongSlit(g1),     GmosNorthLongSlit(g2))  => g1 === g2
-        case (GmosNorthMos(g1),          GmosNorthMos(g2))       => g1 === g2
-        case (GmosSouthLongSlit(g1),     GmosSouthLongSlit(g2))  => g1 === g2
-        case (GmosSouthMos(g1),          GmosSouthMos(g2))       => g1 === g2
+
+        case (GmosNorthLongSlit(g1, n1), GmosNorthLongSlit(g2, n2)) => g1 === g2 && n1 === n2
+        case (GmosNorthMos(g1, n1),      GmosNorthMos(g2, n2))      => g1 === g2 && n1 === n2
+        case (GmosSouthLongSlit(g1, n1), GmosSouthLongSlit(g2, n2)) => g1 === g2 && n1 === n2
+        case (GmosSouthMos(g1, n1),      GmosSouthMos(g2, n2))      => g1 === g2 && n1 === n2
 
         // The focal plane unit is part of the configuration because it decides the field
         // and, with two slits, how much of the spectrum the blocking filter leaves.
@@ -130,6 +133,7 @@ object Configuration:
         case (GmosSouthImaging(f1),      GmosSouthImaging(f2))      => f2.forall(f1.contains)
         case (Flamingos2Imaging(f1),     Flamingos2Imaging(f2))     => f2.forall(f1.contains)
         case (GnirsImaging(c1, f1),      GnirsImaging(c2, f2))      => c1 === c2 && f2.forall(f1.contains)
+        case (ScorpioImaging(f1),        ScorpioImaging(f2))        => f2.forall(f1.contains)
 
         case (Igrins2LongSlit,           Igrins2LongSlit)           => true
         case (GnirsLongSlit(g1, c1, p1), GnirsLongSlit(g2, c2, p2)) => g1 === g2 && c1 === c2 && p1 === p2
@@ -153,6 +157,7 @@ object Configuration:
       val GmosMos            = gmos.scienceArea.imaging.eval.radius.bisect // We allow moving up to half of the imaging field
       val GnirsImagingRound  = gnirs.scienceArea.roundImagingFov.eval.radius // the smallest GNIRS imaging field, and camera-independent
       val Igrins2LongSlit    = igrins2.scienceArea.scienceSlitFOV.eval.radius
+      val ScorpioImaging     = scorpio.scienceArea.imagingFov.eval.radius
       val ScorpioLongSlit    = scorpio.scienceArea.longSlitFov(Angle.fromMicroarcseconds(2L)).eval.radius // width doesn't matter but should be > 1 µas
 
       private val GnirsImagingKeyhole: Map[GnirsCamera, Angle] =
@@ -185,15 +190,16 @@ object Configuration:
     case class GhostIfu(resolutionMode: GhostResolutionMode) extends ObservingMode(ObservingModeType.GhostIfu, Radii.GhostIfu)
     case class GmosNorthIfu(grating: GmosNorthGrating, fpu: GmosNorthIfuFpu) extends ObservingMode(ObservingModeType.GmosNorthIfu, Radii.gmosIfu(fpu.fieldWidth))
     case class GmosNorthImaging(filters: List[GmosNorthFilter]) extends ObservingMode(ObservingModeType.GmosNorthImaging, Radii.GmosImaging)
-    case class GmosNorthLongSlit(grating: GmosNorthGrating) extends ObservingMode(ObservingModeType.GmosNorthLongSlit, Radii.GmosLongSlit)
-    case class GmosNorthMos(grating: GmosNorthGrating) extends ObservingMode(ObservingModeType.GmosNorthMos, Radii.GmosMos)
+    case class GmosNorthLongSlit(grating: GmosNorthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosNorthLongSlit, Radii.GmosLongSlit)
+    case class GmosNorthMos(grating: GmosNorthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosNorthMos, Radii.GmosMos)
     case class GmosSouthIfu(grating: GmosSouthGrating, fpu: GmosSouthIfuFpu) extends ObservingMode(ObservingModeType.GmosSouthIfu, Radii.gmosIfu(fpu.fieldWidth))
     case class GmosSouthImaging(filters: List[GmosSouthFilter]) extends ObservingMode(ObservingModeType.GmosSouthImaging, Radii.GmosImaging)
-    case class GmosSouthLongSlit(grating: GmosSouthGrating) extends ObservingMode(ObservingModeType.GmosSouthLongSlit, Radii.GmosLongSlit)
-    case class GmosSouthMos(grating: GmosSouthGrating) extends ObservingMode(ObservingModeType.GmosSouthMos, Radii.GmosMos)
+    case class GmosSouthLongSlit(grating: GmosSouthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosSouthLongSlit, Radii.GmosLongSlit)
+    case class GmosSouthMos(grating: GmosSouthGrating, isNodAndShuffle: Boolean) extends ObservingMode(ObservingModeType.GmosSouthMos, Radii.GmosMos)
     case class GnirsLongSlit(grating: GnirsGrating, camera: GnirsCamera, prism: GnirsPrism) extends ObservingMode(ObservingModeType.GnirsLongSlit, Radii.gnirsLongSlit(camera, prism))
     case class GnirsIfu(grating: GnirsGrating, fpu: GnirsFpuIfu) extends ObservingMode(ObservingModeType.GnirsIfu, Radii.gnirsIfu(fpu))
     case class GnirsImaging(camera: GnirsCamera, filters: List[GnirsFilter]) extends ObservingMode(ObservingModeType.GnirsImaging, Radii.gnirsImaging(camera, filters))
     case object Igrins2LongSlit extends ObservingMode(ObservingModeType.Igrins2LongSlit, Radii.Igrins2LongSlit)
+    case class ScorpioImaging(filters: List[ScorpioFilter]) extends ObservingMode(ObservingModeType.ScorpioImaging, Radii.ScorpioImaging)
     case class ScorpioLongSlit(fpu: ScorpioFpu) extends ObservingMode(ObservingModeType.ScorpioLongSlit, Radii.ScorpioLongSlit)
     case class Visitor(mode: VisitorObservingModeType, override val radius: Angle) extends ObservingMode(mode, radius)

@@ -53,7 +53,7 @@ trait MiscParsers {
   val index: Parser[Index] =
     (nonZeroDigit ~ digit.rep.?).mapFilter{(head, tail) =>
       val s: Int = tail.map(tail => (head :: tail).toList.mkString).getOrElse(head.toString).toInt
-      catchNFE((i: Int) => Index.fromShort.getOption(i.toShort))(s).filter(_ => s.isValidInt).flatten
+      catchNFE((i: Int) => Index.fromShort.getOption(i.toShort))(s).filter(_ => s.isValidShort).flatten
     }
 
   /** Parses optional whitespace (zero or more). */

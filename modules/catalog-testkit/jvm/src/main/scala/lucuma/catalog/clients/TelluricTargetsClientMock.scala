@@ -31,7 +31,7 @@ object TelluricTargetsClientMock:
   /**
    * Create a mock TelluricClient that returns predefined telluric star responses.
    */
-  def mockTelluricClient[F[_]: Concurrent](
+  def mockTelluricClient[F[_]: Temporal](
     stars:        List[TelluricStar],
     simbadClient: SimbadClient[F]
   ): F[TelluricTargetsClient[F]] = {
@@ -53,7 +53,7 @@ object TelluricTargetsClientMock:
   /**
    * Create a mock TelluricClient from a JSON string.
    */
-  def fromJson[F[_]: Concurrent](
+  def fromJson[F[_]: Temporal](
     json:         Json,
     simbadClient: SimbadClient[F]
   ): F[TelluricTargetsClient[F]] = {
@@ -89,13 +89,13 @@ object TelluricTargetsClientMock:
   /**
    * Create a mock TelluricClient that returns an empty list (no telluric stars found).
    */
-  def empty[F[_]: Concurrent]: F[TelluricTargetsClient[F]] =
+  def empty[F[_]: Temporal]: F[TelluricTargetsClient[F]] =
     mockTelluricClient(List.empty, SimbadClient.noop)
 
   /**
    * Create a mock TelluricClient with a single test star.
    */
-  def withSingleStar[F[_]: Concurrent](
+  def withSingleStar[F[_]: Temporal](
     star:   TelluricStar,
     target: Target.Sidereal
   ): F[TelluricTargetsClient[F]] =

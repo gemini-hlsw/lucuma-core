@@ -165,5 +165,27 @@ object ObservationValidationCode:
         "Missing Smart GCAL",
         "A calibration was left out of the sequence because no Smart GCAL entry is defined for its configuration.",
       )
+    case Unguided
+      extends Warning(
+        "unguided",
+        "Unguided",
+        "The observation will be taken without a guide star.",
+      )
+    case MosMaskMissing
+      extends Warning(
+        "mos_mask_missing",
+        "MOS Mask Missing",
+        "A mask must be selected before the observation can be set to Ready.",
+      )
+
+    /**
+     * Whether the warning may be dismissed to allow the observation to become
+     * Ready. One that cannot be is not an error either: the observation stays
+     * Defined, it just cannot be observed until the cause is fixed.
+     */
+    def isDismissible: Boolean =
+      this match
+        case MosMaskMissing => false
+        case _              => true
 
 

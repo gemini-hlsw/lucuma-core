@@ -13,3 +13,4 @@ enum TelescopeConfigGeneratorType(val tag: String) derives Enumerated:
   case Random      extends TelescopeConfigGeneratorType("random")
   case Spiral      extends TelescopeConfigGeneratorType("spiral")
   case Uniform     extends TelescopeConfigGeneratorType("uniform")
+  case FixedGrid   extends TelescopeConfigGeneratorType("fixed_grid")

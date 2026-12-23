@@ -37,7 +37,8 @@ trait ArbGroupConstraintViolation:
                MaximumInterval(e),
                SameNight(n),
                ObservationsPerNightMinimum(n),
-               ObservationsPerNightMaximum(n)
+               ObservationsPerNightMaximum(n),
+               RejectedElement(e)
              )
       yield v
 
@@ -69,6 +70,7 @@ trait ArbGroupConstraintViolation:
         case SameNight(n)                   => (v.code, None, Some(n), None)
         case ObservationsPerNightMinimum(n) => (v.code, None, Some(n), None)
         case ObservationsPerNightMaximum(n) => (v.code, None, Some(n), None)
+        case RejectedElement(e)             => (v.code, Some(e), None, None)
         case SubgroupUnschedulable(g)       => (v.code, None, None, Some(g))
         case _                              => (v.code, None, None, None)
 

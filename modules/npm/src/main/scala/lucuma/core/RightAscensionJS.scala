@@ -10,13 +10,9 @@ import scala.scalajs.js
 
 final class RightAscensionJS(ra: RightAscension) extends js.Object:
 
-  private val ha  = ra.toHourAngle
-  private val µas = ra.toAngle.toMicroarcseconds
-  private val µs  = ha.toMicroseconds
-
-  private def divMicro(micro: Long, denom: Int) = BigDecimal(micro, 6) / denom
+  private val ha = ra.toHourAngle
 
   val hms: String             = MathValidators.roundedRA.reverseGet(ra)
-  val hours: Double           = divMicro(µs, 3_600).floatValue
-  val degrees: Double         = divMicro(µas, 3_600).floatValue
-  val microseconds: js.BigInt = js.BigInt(µs.toString())
+  val hours: Double           = ha.toDoubleHours
+  val degrees: Double         = ra.toAngle.toDoubleDegrees
+  val microseconds: js.BigInt = js.BigInt(ha.toMicroseconds.toString())

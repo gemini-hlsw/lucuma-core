@@ -5,12 +5,13 @@ package lucuma.core.model.sequence.flamingos2
 
 import cats.Eq
 import lucuma.core.enums.MosPreImaging
+import lucuma.core.enums.UseElectronicOffsetting
 import monocle.Focus
 import monocle.Lens
 
 case class Flamingos2StaticConfig(
   mosPreImaging:           MosPreImaging,
-  useElectronicOffsetting: Boolean
+  useElectronicOffsetting: UseElectronicOffsetting
 )
 
 object Flamingos2StaticConfig:
@@ -22,5 +23,5 @@ object Flamingos2StaticConfig:
     Focus[Flamingos2StaticConfig](_.mosPreImaging)
 
   /** @group Optics */
-  val useElectronicOffsetting: Lens[Flamingos2StaticConfig, Boolean] =
+  val useElectronicOffsetting: Lens[Flamingos2StaticConfig, UseElectronicOffsetting] =
     Focus[Flamingos2StaticConfig](_.useElectronicOffsetting)

@@ -85,9 +85,10 @@ final case class Coordinates(ra: RightAscension, dec: Declination) {
     val φ2 = that.dec.toAngle.toDoubleRadians
     val Δφ = (that.dec.toAngle - this.dec.toAngle).toDoubleRadians
     val Δλ = (that.ra.toAngle - this.ra.toAngle).toDoubleRadians
-    val a  = sin(Δφ / 2) * sin(Δφ / 2) +
+    // Rounding can push `a` slightly outside [0, 1] near antipodal points, making sqrt NaN
+    val a  = (sin(Δφ / 2) * sin(Δφ / 2) +
       cos(φ1) * cos(φ2) *
-        sin(Δλ / 2) * sin(Δλ / 2)
+        sin(Δλ / 2) * sin(Δλ / 2)).max(0.0).min(1.0)
     Angle.fromDoubleRadians(2 * atan2(sqrt(a), sqrt(1 - a)))
   }
 

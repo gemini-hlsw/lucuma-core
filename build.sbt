@@ -3,7 +3,7 @@ import org.scalajs.linker.interface.OutputPatterns
 import org.typelevel.sbt.gha.PermissionValue
 import org.typelevel.sbt.gha.Permissions
 
-ThisBuild / tlBaseVersion                         := "0.284"
+ThisBuild / tlBaseVersion                         := "0.306"
 ThisBuild / tlCiReleaseBranches                   := Seq("master")
 ThisBuild / githubWorkflowEnv += "MUNIT_FLAKY_OK" -> "true"
 
@@ -11,12 +11,20 @@ ThisBuild / tlCiReleaseBranches += "topic/scala3"
 
 Global / concurrentRestrictions += Tags.limit(Tags.Compile, 1)
 
-ThisBuild / crossScalaVersions := Seq("3.9.0")
 ThisBuild / scalacOptions += "-language:implicitConversions" // TODO
 // Derivation for wide sums (Configuration.ObservingMode) exceeds the default budget of 32.
 ThisBuild / scalacOptions += "-Xmax-inlines:64"
 
 ThisBuild / Test / testOptions += Tests.Argument(TestFrameworks.MUnit, "--log=debug")
+
+// sbt-typelevel still emits `status-success`, which Mergify retires on 2027-02-24.
+ThisBuild / mergifySuccessConditions ~= (_.map {
+  case org.typelevel.sbt.mergify.MergifyCondition.Custom(c) =>
+    org.typelevel.sbt.mergify.MergifyCondition.Custom(
+      c.replace("status-success=", "check-success=")
+    )
+  case other                                                => other
+})
 
 lazy val catsVersion                = "2.13.0"
 lazy val catsCollctionsVersion      = "0.9.10"
@@ -25,23 +33,23 @@ lazy val catsParseVersion           = "1.1.0"
 lazy val catsScalacheckVersion      = "0.5.0"
 lazy val catsTimeVersion            = "0.6.0"
 lazy val circeVersion               = "0.14.17"
-lazy val clueVersion                = "0.61.0"
+lazy val clueVersion                = "0.64.0"
 lazy val circeRefinedVersion        = "0.15.1"
 lazy val coulombVersion             = "0.9.1"
-lazy val fs2Version                 = "3.15.0"
-lazy val fs2DataVersion             = "1.14.1"
+lazy val fs2Version                 = "3.16.0"
+lazy val fs2DataVersion             = "1.15.1"
 lazy val geminiLocalesVersion       = "0.12.3"
-lazy val http4sVersion              = "0.23.38"
+lazy val http4sVersion              = "0.23.39"
 lazy val http4sDomVersion           = "0.2.12"
 lazy val http4sJdkHttpClientVersion = "0.10.0"
 lazy val jtsVersion                 = "0.5.0"
 lazy val kindProjectorVersion       = "0.13.2"
 lazy val kittensVersion             = "3.5.0"
 lazy val log4catsVersion            = "2.8.0"
-lazy val otel4sVersion              = "1.2.0"
+lazy val otel4sVersion              = "1.3.0"
 lazy val lucumaRefinedVersion       = "0.1.4"
 lazy val monocleVersion             = "3.3.0"
-lazy val munitVersion               = "1.3.6"
+lazy val munitVersion               = "1.3.7"
 lazy val munitDisciplineVersion     = "2.0.0"
 lazy val munitCatsEffectVersion     = "2.2.1"
 lazy val pprintVersion              = "0.9.6"
@@ -66,6 +74,7 @@ lazy val core = crossProject(JVMPlatform, JSPlatform)
       "org.typelevel"  %%% "cats-core"             % catsVersion,
       "org.typelevel"  %%% "cats-collections-core" % catsCollctionsVersion,
       "org.typelevel"  %%% "cats-effect"           % catsEffectVersion,
+      "org.typelevel"  %%% "log4cats-core"         % log4catsVersion,
       "dev.optics"     %%% "monocle-core"          % monocleVersion,
       "dev.optics"     %%% "monocle-macro"         % monocleVersion,
       "dev.optics"     %%% "monocle-state"         % monocleVersion,
@@ -240,20 +249,20 @@ lazy val itac = project
   .settings(
     name := "lucuma-itac",
     libraryDependencies ++= Seq(
-      "org.typelevel" %% "cats-parse"             % catsParseVersion,
-      "org.typelevel" %% "log4cats-slf4j"         % log4catsVersion,
-      "org.slf4j"     %  "slf4j-simple"           % slf4jVersion,
-      "com.monovore"                 %% "decline-effect"         % "2.6.2",
-      "com.monovore"                 %% "decline"                % "2.6.2",
-      "io.circe"      %% "circe-yaml"           % "0.16.1",
-      "io.circe"      %% "circe-generic"         % "0.14.17",
-      "org.apache.poi"                % "poi"                    % "4.1.2", 
-      "org.typelevel" %% "munit-cats-effect"   % munitCatsEffectVersion % Test,
-      "org.scala-lang.modules" %% "scala-xml"  % scalaXmlVersion,
-      "org.typelevel" %% "cats-mtl" % "1.7.0",
-      "edu.gemini"    %% "clue-core"            % clueVersion,
-      "edu.gemini"    %% "clue-http4s"          % clueVersion,
-      "org.http4s"                       %% "http4s-jdk-http-client"                     % http4sJdkHttpClientVersion,
+      "org.typelevel"          %% "cats-parse"             % catsParseVersion,
+      "org.typelevel"          %% "log4cats-slf4j"         % log4catsVersion,
+      "org.slf4j"              %  "slf4j-simple"           % slf4jVersion,
+      "com.monovore"           %% "decline-effect"         % "2.6.2",
+      "com.monovore"           %% "decline"                % "2.6.2",
+      "io.circe"               %% "circe-yaml"             % "0.16.1",
+      "io.circe"               %% "circe-generic"          % "0.14.17",
+      "org.apache.poi"         %  "poi"                    % "4.1.2",
+      "org.typelevel"          %% "munit-cats-effect"      % munitCatsEffectVersion % Test,
+      "org.scala-lang.modules" %% "scala-xml"              % scalaXmlVersion,
+      "org.typelevel"          %% "cats-mtl"               % "1.7.0",
+      "edu.gemini"             %% "clue-core"              % clueVersion,
+      "edu.gemini"             %% "clue-http4s"            % clueVersion,
+      "org.http4s"             %% "http4s-jdk-http-client" % http4sJdkHttpClientVersion,
     ),
     Compile / sourceGenerators += Def.task {
       val outDir = (Compile / sourceManaged).value / "scala" / "itac"
@@ -350,6 +359,7 @@ lazy val catalogTests = crossProject(JVMPlatform, JSPlatform)
     name := "lucuma-catalog-tests",
     libraryDependencies ++= Seq(
       "org.typelevel"          %%% "cats-effect"         % catsEffectVersion      % Test,
+      "org.typelevel"          %%% "cats-effect-testkit" % catsEffectVersion      % Test,
       "org.scalameta"          %%% "munit"               % munitVersion           % Test,
       "org.typelevel"          %%% "discipline-munit"    % munitDisciplineVersion % Test,
       "org.typelevel"          %%% "munit-cats-effect"   % munitCatsEffectVersion % Test,
@@ -472,9 +482,9 @@ ThisBuild / githubWorkflowPublish ++= Seq(
   )
 )
 
-// Needed for npm trusted publishing
+// id-token: write is needed for npm trusted publishing.
+// contents: write (from defaultPermissive) is needed for dependency submission.
 ThisBuild / githubWorkflowPermissions := Some(
   Permissions.Specify.defaultPermissive
     .withIdToken(PermissionValue.Write)
-    .withContents(PermissionValue.Read)
 )

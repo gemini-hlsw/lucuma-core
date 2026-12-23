@@ -26,8 +26,9 @@ import lucuma.core.model.sequence.ghost.MinExposureTime as GhostMinExposureTime
 import lucuma.core.model.sequence.gmos.BackgroundSaturation
 import lucuma.core.model.sequence.gmos.MaxWarningExposureTime as GmosMaxWarningExposureTime
 import lucuma.core.model.sequence.gmos.MinExposureTime as GmosMinExposureTime
-import lucuma.core.model.sequence.igrins2.MaxExposureTime as Igrins2MaxExposureTime
+import lucuma.core.model.sequence.igrins2.MaxRecommendedExposureTime as Igrins2MaxRecommendedExposureTime
 import lucuma.core.model.sequence.igrins2.MinExposureTime as Igrins2MinExposureTime
+import lucuma.core.model.sequence.igrins2.SvcMaxExposureTime as Igrins2SvcMaxExposureTime
 import lucuma.core.model.sequence.igrins2.SvcMinExposureTime as Igrins2SvcMinExposureTime
 import lucuma.core.model.sequence.scorpio.VisMinExposureTime as ScorpioVisMinExposureTime
 import lucuma.core.util.Enumerated
@@ -129,18 +130,49 @@ object ExposureRules:
 
   // The rules for every GMOS exposure, the same for each step and so built
   // once per site.
-  private def gmosBaseRules(instrument: NonEmptyString): List[ExposureRule] =
+  private def gmosDetectorRules(instrument: NonEmptyString): List[ExposureRule] =
     List(
-      ExposureRule.Limits(instrument, none,            Severity.Error,   ExposureTimeLimits.fromMin(GmosMinExposureTime)),
-      ExposureRule.WholeSeconds(instrument),
-      ExposureRule.Limits(instrument, CosmicRays.some, Severity.Warning, ExposureTimeLimits.fromMax(GmosMaxWarningExposureTime))
+      ExposureRule.Limits(instrument, none, Severity.Error, ExposureTimeLimits.fromMin(GmosMinExposureTime)),
+      ExposureRule.WholeSeconds(instrument)
     )
+
+  private def gmosCosmicRayRule(subject: NonEmptyString): ExposureRule =
+    ExposureRule.Limits(subject, CosmicRays.some, Severity.Warning, ExposureTimeLimits.fromMax(GmosMaxWarningExposureTime))
+
+  private def gmosBaseRules(instrument: NonEmptyString): List[ExposureRule] =
+    gmosDetectorRules(instrument) :+ gmosCosmicRayRule(instrument)
+
+  // The detector is only read out once every cycle is done.
+  private def gmosNodAndShuffleRules(instrument: NonEmptyString): List[ExposureRule] =
+    List(gmosCosmicRayRule(nes(s"$instrument nod & shuffle exposures, counting every cycle and its overhead,")))
 
   private val GmosNorthName: NonEmptyString     = nes("GMOS North")
   private val gmosNorthBase: List[ExposureRule] = gmosBaseRules(GmosNorthName)
 
   private val GmosSouthName: NonEmptyString     = nes("GMOS South")
   private val gmosSouthBase: List[ExposureRule] = gmosBaseRules(GmosSouthName)
+
+  private def gmosSubexposureRules(instrument: NonEmptyString): List[ExposureRule] =
+    gmosDetectorRules(nes(s"$instrument nod & shuffle sub-exposures, half the exposure time,"))
+
+  /**
+   * GMOS North rules for a sub-exposure of a nod & shuffle step, which is what
+   * the detector takes, see `GmosNodAndShuffle.subexposureTime`.  Cosmic rays
+   * limit the whole exposure instead, see `gmosNorthNodAndShuffle`.
+   */
+  val gmosNorthSubexposure: List[ExposureRule] = gmosSubexposureRules(GmosNorthName)
+
+  /**
+   * GMOS North rules for the elapsed time of a nod & shuffle step, see
+   * `GmosNodAndShuffle.elapsedTime`.
+   */
+  val gmosNorthNodAndShuffle: List[ExposureRule] = gmosNodAndShuffleRules(GmosNorthName)
+
+  /** As for `gmosNorthSubexposure`. */
+  val gmosSouthSubexposure: List[ExposureRule] = gmosSubexposureRules(GmosSouthName)
+
+  /** As for `gmosNorthNodAndShuffle`. */
+  val gmosSouthNodAndShuffle: List[ExposureRule] = gmosNodAndShuffleRules(GmosSouthName)
 
   // The sky background saturation rules for an imaging exposure, which depend
   // on the step.  GMOS North and South differ only in their filters and
@@ -199,13 +231,14 @@ object ExposureRules:
   // The spectrograph, used for science and calibration exposures.
   private val igrins2Spectrograph: List[ExposureRule] =
     List(
-      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2MinExposureTime, Igrins2MaxExposureTime))
+      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Error,   ExposureTimeLimits.fromMin(Igrins2MinExposureTime)),
+      ExposureRule.Limits(nes("IGRINS-2"), none, Severity.Warning, ExposureTimeLimits.fromMax(Igrins2MaxRecommendedExposureTime))
     )
 
   // The slit viewing camera, used for acquisition exposures.
   private val igrins2Svc: List[ExposureRule] =
     List(
-      ExposureRule.Limits(nes("the IGRINS-2 slit viewing camera"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2SvcMinExposureTime, Igrins2MaxExposureTime))
+      ExposureRule.Limits(nes("the IGRINS-2 slit viewing camera"), none, Severity.Error, ExposureTimeLimits.unsafeFromMinMax(Igrins2SvcMinExposureTime, Igrins2SvcMaxExposureTime))
     )
 
   /**

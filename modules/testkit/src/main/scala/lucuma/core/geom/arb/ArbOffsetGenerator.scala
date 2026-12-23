@@ -4,9 +4,11 @@
 package lucuma.core.geom
 package arb
 
+import lucuma.core.enums.FixedGridShape
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.arb.*
+import lucuma.core.util.arb.ArbEnumerated.given
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 
@@ -15,13 +17,13 @@ trait ArbOffsetGenerator:
   import ArbOffset.given
 
   val genRandomOffsetGenerator: Gen[OffsetGenerator.Random] =
-    for 
+    for
       size   <- arbitrary[Angle]
       center <- arbitrary[Offset]
     yield OffsetGenerator.Random(size, center)
 
   val genSpiralOffsetGenerator: Gen[OffsetGenerator.Spiral] =
-    for 
+    for
       size   <- arbitrary[Angle]
       center <- arbitrary[Offset]
     yield OffsetGenerator.Spiral(size, center)
@@ -32,11 +34,20 @@ trait ArbOffsetGenerator:
       cornerB <- arbitrary[Offset]
     yield OffsetGenerator.Uniform(cornerA, cornerB)
 
+  val genFixedGridOffsetGenerator: Gen[OffsetGenerator.FixedGrid] =
+    for
+      shape  <- arbitrary[FixedGridShape]
+      stepP  <- arbitrary[Angle]
+      stepQ  <- arbitrary[Angle]
+      center <- arbitrary[Offset]
+    yield OffsetGenerator.FixedGrid(shape, stepP, stepQ, center)
+
   val genOffsetGenerator: Gen[OffsetGenerator] =
     Gen.oneOf(
       genRandomOffsetGenerator,
       genSpiralOffsetGenerator,
-      genUniformOffsetGenerator
+      genUniformOffsetGenerator,
+      genFixedGridOffsetGenerator
     )
 
   given Arbitrary[OffsetGenerator] =
@@ -51,19 +62,28 @@ trait ArbOffsetGenerator:
   given Cogen[OffsetGenerator.Uniform] =
     Cogen[(Offset, Offset)].contramap(r => (r.cornerA, r.cornerB))
 
+  given Cogen[OffsetGenerator.FixedGrid] =
+    Cogen[(FixedGridShape, Angle, Angle, Offset)].contramap(g =>
+      (g.shape, g.stepP, g.stepQ, g.center)
+    )
+
   given Cogen[OffsetGenerator] =
     Cogen[
       Either[
         OffsetGenerator.Random,
         Either[
           OffsetGenerator.Spiral,
-          OffsetGenerator.Uniform
+          Either[
+            OffsetGenerator.Uniform,
+            OffsetGenerator.FixedGrid
+          ]
         ]
       ]
     ].contramap:
       case r @ OffsetGenerator.Random(_, _)  => Left(r)
       case s @ OffsetGenerator.Spiral(_, _)  => Right(Left(s))
-      case u @ OffsetGenerator.Uniform(_, _) => Right(Right(u))
+      case u @ OffsetGenerator.Uniform(_, _) => Right(Right(Left(u)))
+      case g: OffsetGenerator.FixedGrid      => Right(Right(Right(g)))
 
 
 object ArbOffsetGenerator extends ArbOffsetGenerator

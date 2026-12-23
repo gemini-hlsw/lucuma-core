@@ -10,7 +10,7 @@ import org.scalacheck.Arbitrary.*
 
 trait ArbUserInvitation:
   val bodyGen: Gen[String] =
-    Gen.stringOfN(96, Gen.oneOf(Gen.hexChar.map(_.toLower), Gen.numChar))
+    Gen.stringOfN(64, Gen.oneOf(Gen.hexChar.map(_.toLower), Gen.numChar))
 
   given Arbitrary[UserInvitation.Id] =
     Arbitrary:

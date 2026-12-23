@@ -24,6 +24,9 @@ import lucuma.core.math.Coordinates
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
+import lucuma.core.model.sequence.gmos.GmosIfuFpu
+
+import scala.util.control.NonFatal
 
 /**
  * Cross-engine parity: every `AgsParams` variant evaluated with JTS and with the wasm kernel,
@@ -76,10 +79,10 @@ class AgsGeometryParitySuite extends munit.FunSuite with WasmKernelFixture:
         "GMOS-N long slit 1.0"        -> AgsParams.GmosLongSlit(GmosNorthFpu.LongSlit_1_00.asLeft),
         "GMOS-S long slit 0.5 bottom" ->
           AgsParams.GmosLongSlit(GmosSouthFpu.LongSlit_0_50.asRight, PortDisposition.Bottom),
-        "GMOS-N N&S 0.5"              -> AgsParams.GmosLongSlit(GmosNorthFpu.Ns1.asLeft),
-        "GMOS-N IFU-2"                -> AgsParams.GmosIfu(GmosNorthIfuFpu.TwoSlits.asLeft),
+        "GMOS-N N&S 0.5"              -> AgsParams.GmosLongSlit(GmosNorthFpu.NsLongSlit_0_50.asLeft),
+        "GMOS-N IFU-2"                -> AgsParams.GmosIfu(GmosIfuFpu.North(GmosNorthIfuFpu.TwoSlits)),
         "GMOS-S IFU-R bottom"         ->
-          AgsParams.GmosIfu(GmosSouthIfuFpu.OneSlitRed.asRight, PortDisposition.Bottom),
+          AgsParams.GmosIfu(GmosIfuFpu.South(GmosSouthIfuFpu.OneSlitRed), PortDisposition.Bottom),
         "GMOS-N MOS"                  -> AgsParams.GmosMos(Site.GN),
         "GMOS-S MOS bottom"           -> AgsParams.GmosMos(Site.GS, PortDisposition.Bottom),
         "F2 long slit 2px"            ->
@@ -145,7 +148,7 @@ class AgsGeometryParitySuite extends munit.FunSuite with WasmKernelFixture:
 
   private def attempt[A](clue: String)(a: => A): A =
     try a
-    catch case t: Throwable => fail(s"$clue threw ${t.getClass.getSimpleName}: ${t.getMessage}")
+    catch case NonFatal(t) => fail(s"$clue threw ${t.getClass.getSimpleName}: ${t.getMessage}")
 
   private def assertAngle(w: Angle, j: Angle, clue: String, tol: Long = AngleTol): Unit =
     val d = µas(w - j).abs

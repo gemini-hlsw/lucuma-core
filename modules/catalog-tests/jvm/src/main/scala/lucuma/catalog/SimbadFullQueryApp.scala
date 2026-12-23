@@ -18,11 +18,16 @@ import lucuma.core.model.SourceProfile
 import lucuma.core.model.SpectralDefinition
 import lucuma.core.model.UnnormalizedSED
 import org.http4s.jdkhttpclient.JdkHttpClient
+import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.slf4j.Slf4jFactory
+import org.typelevel.otel4s.trace.Tracer.Implicits.noop
 
 import scala.concurrent.duration.*
 
 // test app to validate SED matching querying simbad directly
 object SimbadFullQueryApp extends IOApp.Simple:
+
+  given LoggerFactory[IO] = Slf4jFactory.create[IO]
 
   private def retry[A](
     io:               IO[A],

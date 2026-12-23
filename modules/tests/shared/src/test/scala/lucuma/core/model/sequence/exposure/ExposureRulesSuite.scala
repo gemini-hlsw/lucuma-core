@@ -4,6 +4,7 @@
 package lucuma.core.model.sequence.exposure
 
 import cats.syntax.all.*
+import eu.timepit.refined.types.numeric.PosInt
 import eu.timepit.refined.types.string.NonEmptyString
 import lucuma.core.enums.Flamingos2ReadMode
 import lucuma.core.enums.GmosAmpGain
@@ -16,6 +17,8 @@ import lucuma.core.enums.GnirsReadMode
 import lucuma.core.enums.ObservationValidationCode
 import lucuma.core.enums.ObserveClass
 import lucuma.core.enums.SkyBackground
+import lucuma.core.enums.SmartGcalType
+import lucuma.core.enums.UseElectronicOffsetting
 import lucuma.core.model.ConstraintSet
 import lucuma.core.model.arb.ArbConstraintSet.given
 import lucuma.core.model.sequence.Step
@@ -31,8 +34,10 @@ import lucuma.core.model.sequence.ghost.arb.ArbGhostDynamicConfig.given
 import lucuma.core.model.sequence.gmos.DynamicConfig
 import lucuma.core.model.sequence.gmos.GmosCcdMode
 import lucuma.core.model.sequence.gmos.GmosGratingConfig
+import lucuma.core.model.sequence.gmos.GmosNodAndShuffle
 import lucuma.core.model.sequence.gmos.arb.ArbDynamicConfig.given
 import lucuma.core.model.sequence.gmos.arb.ArbGmosGratingConfig.given
+import lucuma.core.model.sequence.gmos.arb.ArbGmosNodAndShuffle.given
 import lucuma.core.model.sequence.igrins2.Igrins2DynamicConfig
 import lucuma.core.model.sequence.igrins2.arb.ArbIgrins2DynamicConfig.given
 import lucuma.core.model.sequence.scorpio.ScorpioChannelConfig
@@ -128,7 +133,7 @@ class ExposureRulesSuite extends FunSuite:
     Iterator.continually(a.arbitrary.sample).flatten.next()
 
   private def ctx(sb: SkyBackground): PendingExposureRules.Context =
-    PendingExposureRules.Context(sample[ConstraintSet].copy(skyBackground = sb))
+    PendingExposureRules.Context(sample[ConstraintSet].copy(skyBackground = sb), none)
 
   private def gmosNorth(
     seconds:      BigDecimal,
@@ -167,6 +172,48 @@ class ExposureRulesSuite extends FunSuite:
 
   test("errors hide warnings"):
     assertEquals(violations(SkyBackground.Dark, gmosNorth(6397)), List(saturation("Dark", 6396, false)))
+
+  // Nod & shuffle
+
+  private val NodAndShuffleCosmicRays =
+    "Exposure times above 1200 s are not recommended for GMOS North nod & shuffle exposures, counting every cycle and its overhead, due to cosmic ray contamination."
+
+  private def nodAndShuffleCtx(cycles: Int): PendingExposureRules.Context =
+    val nodAndShuffle = sample[GmosNodAndShuffle].copy(useElectronicOffsetting = UseElectronicOffsetting.False, shuffleCycles = PosInt.unsafeFrom(cycles))
+    ctx(SkyBackground.Dark).copy(gmosNodAndShuffle = nodAndShuffle.some)
+
+  private def nodAndShuffleViolations(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[String] =
+    ExposureRules.check(step, nodAndShuffleCtx(cycles)).map(_.message)
+
+  // The times a step is checked for, in seconds.
+  private def nodAndShuffleTimes(cycles: Int, step: Step[DynamicConfig.GmosNorth]): List[BigDecimal] =
+    PendingExposureRules[DynamicConfig.GmosNorth].pendingRules(step, nodAndShuffleCtx(cycles)).map(_._1.toSeconds)
+
+  test("cosmic rays limit a nod & shuffle exposure over all its cycles"):
+    // 5 cycles of 2 x 60 s + 36 s = 780 s, 10 cycles = 1560 s.
+    assertEquals(nodAndShuffleViolations(5, gmosNorth(60, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false)), List(NodAndShuffleCosmicRays))
+
+  // Each is checked for its sub-exposure (30 s) and its elapsed time (1560 s), or as it is (60 s).
+  test("science and dark steps nod and shuffle, acquisitions and flats do not"):
+    val dark        = gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark, observeClass = ObserveClass.DayCal)
+    val acquisition = gmosNorth(60, observeClass = ObserveClass.Acquisition)
+    val flat        = gmosNorth(60, imaging = false, stepConfig = StepConfig.SmartGcal(SmartGcalType.Flat), observeClass = ObserveClass.NightCal)
+    assertEquals(nodAndShuffleTimes(10, gmosNorth(60, imaging = false)), List(BigDecimal(30), BigDecimal(1560)))
+    assertEquals(nodAndShuffleTimes(10, dark), List(BigDecimal(30), BigDecimal(1560)))
+    assertEquals(nodAndShuffleTimes(10, acquisition), List(BigDecimal(60)))
+    assertEquals(nodAndShuffleTimes(10, flat), List(BigDecimal(60)))
+
+  test("warnings are for science alone, so a nod & shuffle dark gets none"):
+    assertEquals(nodAndShuffleViolations(10, gmosNorth(60, imaging = false, stepConfig = StepConfig.Dark, observeClass = ObserveClass.DayCal)), Nil)
+
+  // The detector takes half the exposure time at each visit to a nod position, in whole seconds.
+  test("a nod & shuffle exposure must be an even number of seconds, at least 2"):
+    val subject = "GMOS North nod & shuffle sub-exposures, half the exposure time,"
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(60, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(2, imaging = false)), Nil)
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(61, imaging = false)), List(s"Exposure times for $subject must be a whole number of seconds."))
+    assertEquals(nodAndShuffleViolations(1, gmosNorth(1, imaging = false)), List(s"Exposure times for $subject must be at least 1 s.", s"Exposure times for $subject must be a whole number of seconds."))
 
   test("GMOS saturation depends on the sky background"):
     assertEquals(violations(SkyBackground.Bright, gmosNorth(457)), List(saturation("Bright", 456, false)))
@@ -252,9 +299,11 @@ class ExposureRulesSuite extends FunSuite:
     )
 
   private def scorpio(g: Option[BigDecimal], ks: Option[BigDecimal]): ScorpioDynamicConfig =
-    def detector(s: BigDecimal): ScorpioChannelConfig =
-      sample[ScorpioChannelConfig].copy(exposureTime = secs(s))
-    sample[ScorpioDynamicConfig].copy(g = g.map(detector), r = none, i = none, z = none, y = none, j = none, h = none, ks = ks.map(detector))
+    def vis(s: BigDecimal): ScorpioChannelConfig.Vis =
+      sample[ScorpioChannelConfig.Vis].copy(exposureTime = secs(s))
+    def ir(s: BigDecimal): ScorpioChannelConfig.Ir =
+      sample[ScorpioChannelConfig.Ir].copy(exposureTime = secs(s))
+    sample[ScorpioDynamicConfig].copy(g = g.map(vis), r = none, i = none, z = none, y = none, j = none, h = none, ks = ks.map(ir))
 
   test("SCORPIO checks the VIS shutter minimum on active VIS detectors only"):
     val tooShort = BigDecimal("0.05")
@@ -284,9 +333,10 @@ class ExposureRulesSuite extends FunSuite:
     )
     assertEquals(describe(gmosSouth(1201, imaging = false)), List("Exposure times above 1200 s are not recommended for GMOS South due to cosmic ray contamination."))
 
-  test("IGRINS-2 maximum, for the spectrograph and the slit viewing camera"):
+  test("IGRINS-2 maximum, a warning for the spectrograph and an error for the slit viewing camera"):
     assertEquals(describe(Igrins2DynamicConfig(secs(600))), Nil)
-    assertEquals(describe(Igrins2DynamicConfig(secs(601))), List("Exposure times for IGRINS-2 must be at most 600 s."))
+    assertEquals(describe(Igrins2DynamicConfig(secs(601))), List("Exposure times above 600 s are not recommended for IGRINS-2."))
+    assertEquals(describe(Igrins2DynamicConfig(secs(601)), ObserveClass.NightCal), Nil)
     assertEquals(describe(Igrins2DynamicConfig(secs(601)), ObserveClass.Acquisition), List("Exposure times for the IGRINS-2 slit viewing camera must be at most 600 s."))
 
   test("violations are ordered errors first, then by message"):

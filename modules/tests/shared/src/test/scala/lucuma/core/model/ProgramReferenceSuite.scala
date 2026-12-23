@@ -8,7 +8,7 @@ import lucuma.core.model.arb.ArbProgramReference
 import lucuma.core.optics.laws.discipline.*
 import monocle.law.discipline.PrismTests
 
-final class ProgramReferenceSuite extends munit.DisciplineSuite {
+final class ProgramReferenceSuite extends munit.DisciplineSuite:
 
   import ArbProgramReference.given
   import ArbProgramReference.*
@@ -26,4 +26,16 @@ final class ProgramReferenceSuite extends munit.DisciplineSuite {
   checkAll("System.fromString",      PrismTests(System.fromString))
 
   checkAll("ProgramReference",       FormatTests(ProgramReference.fromString).formatWith(programReferenceStrings))
-}
+
+  test("hyphenated descriptions"):
+    List("SYS-PHOT-GMOS-N", "SYS-PHOT-F2", "SYS-SPECTROPHOTOMETRIC", "SYS-SPECPHOTO").foreach { s =>
+      assertEquals(System.fromString.getOption(s).map(_.label), Some(s))
+      assertEquals(ProgramReference.fromString.getOption(s).map(_.label), Some(s))
+    }
+    List("SYS-", "SYS--X", "SYS-X-", "SYS-X--Y", "SYS-X-1").foreach { s =>
+      assertEquals(System.fromString.getOption(s), None)
+    }
+    val lib = "G-LIB-GMOSN-PHOT-STD"
+    assertEquals(Library.fromString.getOption(lib).map(_.label), Some(lib))
+    val obs = "SYS-PHOT-GMOS-N-0001"
+    assertEquals(ObservationReference.fromString.getOption(obs).map(_.programReference.label), Some("SYS-PHOT-GMOS-N"))

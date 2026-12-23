@@ -20,6 +20,7 @@ import lucuma.core.enums.GnirsFpuIfu
 import lucuma.core.enums.GnirsGrating
 import lucuma.core.enums.GnirsPrism
 import lucuma.core.enums.SchedulingMode
+import lucuma.core.enums.ScorpioFilter
 import lucuma.core.enums.ScorpioFpu
 import lucuma.core.enums.SkyBackground
 import lucuma.core.enums.VisitorObservingModeType
@@ -80,17 +81,23 @@ trait ArbConfiguration:
 
   given Arbitrary[ObservingMode.GmosNorthLongSlit] =
     Arbitrary:
-      arbitrary[GmosNorthGrating].map(ObservingMode.GmosNorthLongSlit.apply)
+      for
+        g <- arbitrary[GmosNorthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosNorthLongSlit(g, n)
 
   given Cogen[ObservingMode.GmosNorthLongSlit] =
-    Cogen[GmosNorthGrating].contramap(_.grating)
+    Cogen[(GmosNorthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthMos] =
     Arbitrary:
-      arbitrary[GmosNorthGrating].map(ObservingMode.GmosNorthMos.apply)
+      for
+        g <- arbitrary[GmosNorthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosNorthMos(g, n)
 
   given Cogen[ObservingMode.GmosNorthMos] =
-    Cogen[GmosNorthGrating].contramap(_.grating)
+    Cogen[(GmosNorthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthIfu] =
     Arbitrary:
@@ -114,17 +121,23 @@ trait ArbConfiguration:
 
   given Arbitrary[ObservingMode.GmosSouthLongSlit] =
     Arbitrary:
-      arbitrary[GmosSouthGrating].map(ObservingMode.GmosSouthLongSlit.apply)
+      for
+        g <- arbitrary[GmosSouthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosSouthLongSlit(g, n)
 
   given Cogen[ObservingMode.GmosSouthLongSlit] =
-    Cogen[GmosSouthGrating].contramap(_.grating)
+    Cogen[(GmosSouthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosSouthMos] =
     Arbitrary:
-      arbitrary[GmosSouthGrating].map(ObservingMode.GmosSouthMos.apply)
+      for
+        g <- arbitrary[GmosSouthGrating]
+        n <- arbitrary[Boolean]
+      yield ObservingMode.GmosSouthMos(g, n)
 
   given Cogen[ObservingMode.GmosSouthMos] =
-    Cogen[GmosSouthGrating].contramap(_.grating)
+    Cogen[(GmosSouthGrating, Boolean)].contramap(m => (m.grating, m.isNodAndShuffle))
 
   given Arbitrary[ObservingMode.GmosNorthImaging] =
     Arbitrary:
@@ -181,6 +194,13 @@ trait ArbConfiguration:
   given Cogen[ObservingMode.GnirsIfu] =
     Cogen[(GnirsGrating, GnirsFpuIfu)].contramap(m => (m.grating, m.fpu))
 
+  given Arbitrary[ObservingMode.ScorpioImaging] =
+    Arbitrary:
+      arbitrary[List[ScorpioFilter]].map(ObservingMode.ScorpioImaging.apply)
+
+  given Cogen[ObservingMode.ScorpioImaging] =
+    Cogen[List[ScorpioFilter]].contramap(_.filters)
+
   given Arbitrary[ObservingMode.ScorpioLongSlit] =
     Arbitrary:
       arbitrary[ScorpioFpu].map(ObservingMode.ScorpioLongSlit.apply)
@@ -217,6 +237,7 @@ trait ArbConfiguration:
         arbitrary[ObservingMode.GnirsLongSlit],
         arbitrary[ObservingMode.GnirsIfu],
         arbitrary[ObservingMode.GnirsImaging],
+        arbitrary[ObservingMode.ScorpioImaging],
         arbitrary[ObservingMode.ScorpioLongSlit],
         arbitrary[ObservingMode.Visitor]
       )
@@ -243,6 +264,7 @@ trait ArbConfiguration:
         case m: ObservingMode.GnirsLongSlit        => perturb(s, m)
         case m: ObservingMode.GnirsIfu             => perturb(s, m)
         case m: ObservingMode.GnirsImaging         => perturb(s, m)
+        case m: ObservingMode.ScorpioImaging       => perturb(s, m)
         case m: ObservingMode.ScorpioLongSlit      => perturb(s, m)
         case m: ObservingMode.Visitor              => perturb(s, m)
 

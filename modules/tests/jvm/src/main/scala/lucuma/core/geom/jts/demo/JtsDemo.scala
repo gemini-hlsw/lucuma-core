@@ -70,7 +70,7 @@ trait GmosLSShapes extends GmosShapes:
 
 trait GmosNSShapes extends GmosShapes:
   override val fpu: Either[GmosNorthFpu, GmosSouthFpu] =
-    Right(GmosSouthFpu.Ns5)
+    Right(GmosSouthFpu.NsLongSlit_2_00)
 
 trait GmosImagingShapes extends InstrumentShapes:
   import lucuma.core.geom.gmos.*
