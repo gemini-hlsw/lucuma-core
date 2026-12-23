@@ -35,3 +35,13 @@ object Flamingos2ReadMode:
     if t >= Faint.recommendedExposureTime then Faint
     else if t >= Medium.recommendedExposureTime then Medium
     else Bright
+
+  /**
+   * The read mode of a time and count science exposure of `t` when none is
+   * chosen. Spectroscopy follows `forExposureTime`. Imaging stays on
+   * Bright, so the other read modes are always an explicit choice there.
+   */
+  def auto(scienceMode: ScienceMode, t: TimeSpan): Flamingos2ReadMode =
+    scienceMode match
+      case ScienceMode.Spectroscopy => forExposureTime(t)
+      case ScienceMode.Imaging      => Bright

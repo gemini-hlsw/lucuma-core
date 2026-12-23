@@ -13,6 +13,7 @@ import lucuma.core.enums.GmosXBinning
 import lucuma.core.enums.GmosYBinning
 import lucuma.core.enums.GnirsReadMode
 import lucuma.core.enums.ObserveClass
+import lucuma.core.enums.ScienceMode
 import lucuma.core.enums.ScorpioArm
 import lucuma.core.enums.ScorpioFilter
 import lucuma.core.enums.SkyBackground
@@ -225,6 +226,28 @@ object ExposureRules:
 
   def gnirs(readMode: GnirsReadMode): List[ExposureRule] =
     gnirsRules(readMode)
+
+  // Any exposure the shortest read mode can take is legal when none is chosen.
+  private val gnirsAutoMinimum: List[ExposureRule] =
+    gnirsRules(GnirsReadMode.VeryBright).filter(_.isError)
+
+  // Imaging stays on Bright however long the exposure.
+  private val gnirsImagingAuto: List[ExposureRule] =
+    gnirsAutoMinimum ++ gnirsRules(GnirsReadMode.Bright).filterNot(_.isError)
+
+  /**
+   * GNIRS rules for an exposure with no read mode chosen, to check an
+   * exposure time before it is known.  A rule cannot depend on the exposure
+   * time, so these are the rules an exposure can break in the read mode
+   * `GnirsReadMode.auto` picks for it: checking a time against them is the
+   * same as checking it against `gnirs(GnirsReadMode.auto(scienceMode, time))`.
+   * Spectroscopy has no warning, since a longer exposure moves on to a lower
+   * read noise mode.
+   */
+  def gnirsAuto(scienceMode: ScienceMode): List[ExposureRule] =
+    scienceMode match
+      case ScienceMode.Spectroscopy => gnirsAutoMinimum
+      case ScienceMode.Imaging      => gnirsImagingAuto
 
   // IGRINS-2
 
