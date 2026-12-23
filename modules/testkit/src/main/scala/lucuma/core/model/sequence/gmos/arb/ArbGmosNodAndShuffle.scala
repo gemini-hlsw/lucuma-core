@@ -7,32 +7,32 @@ package arb
 import eu.timepit.refined.scalacheck.numeric.*
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.*
-import lucuma.core.math.Offset
-import lucuma.core.math.arb.ArbOffset
 import lucuma.core.math.arb.ArbRefined
-import lucuma.core.util.arb.ArbEnumerated
+import lucuma.core.model.sequence.TelescopeConfig
+import lucuma.core.model.sequence.arb.ArbTelescopeConfig
+import lucuma.core.util.arb.ArbNewType
 import org.scalacheck.*
 import org.scalacheck.Arbitrary
 import org.scalacheck.Arbitrary.arbitrary
 
 trait ArbGmosNodAndShuffle {
-  import ArbOffset.given
-  import ArbEnumerated.given
+  import ArbTelescopeConfig.given
+  import ArbNewType.given
   import ArbRefined.given
 
   given Arbitrary[GmosNodAndShuffle] = Arbitrary(
     for {
-      posA          <- arbitrary[Offset]
-      posB          <- arbitrary[Offset]
-      eOffset       <- arbitrary[GmosEOffsetting]
-      shuffleOffset <- arbitrary[PosInt]
-      shuffleCycles <- arbitrary[PosInt]
-    } yield GmosNodAndShuffle(posA, posB, eOffset, shuffleOffset, shuffleCycles)
+      telescopeConfigA        <- arbitrary[TelescopeConfig]
+      telescopeConfigB        <- arbitrary[TelescopeConfig]
+      useElectronicOffsetting <- arbitrary[UseElectronicOffsetting]
+      shuffleOffset           <- arbitrary[PosInt]
+      shuffleCycles           <- arbitrary[PosInt]
+    } yield GmosNodAndShuffle(telescopeConfigA, telescopeConfigB, useElectronicOffsetting, shuffleOffset, shuffleCycles)
   )
 
   given Cogen[GmosNodAndShuffle] =
-    Cogen[(Offset, Offset, GmosEOffsetting, PosInt, PosInt)].contramap(g =>
-      (g.posA, g.posB, g.eOffset, g.shuffleOffset, g.shuffleCycles)
+    Cogen[(TelescopeConfig, TelescopeConfig, UseElectronicOffsetting, PosInt, PosInt)].contramap(g =>
+      (g.telescopeConfigA, g.telescopeConfigB, g.useElectronicOffsetting, g.shuffleOffset, g.shuffleCycles)
     )
 }
 

@@ -8,7 +8,7 @@ package enums
 import lucuma.core.util.Enumerated
 
 enum GmosFpuType(val tag: String) derives Enumerated:
-  case LongSlit extends GmosFpuType("LongSlit")
-  case Ns       extends GmosFpuType("Ns")
-  case Ifu      extends GmosFpuType("Ifu")
-  case MOS      extends GmosFpuType("MOS")
+  case LongSlit      extends GmosFpuType("LongSlit")
+  case NodAndShuffle extends GmosFpuType("NodAndShuffle")
+  case Ifu           extends GmosFpuType("Ifu")
+  case MOS           extends GmosFpuType("MOS")

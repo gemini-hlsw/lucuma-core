@@ -53,6 +53,26 @@ enum MosNodAndShuffle derives Eq, Show:
     bandOffset:      Int
   )
 
+  /** Whether the mask was designed for Nod & Shuffle. */
+  def isNodAndShuffle: Boolean =
+    this match
+      case None => false
+      case _    => true
+
+  /** Charge shuffle distance of the design, in unbinned pixels. */
+  def designShuffleDistance: Option[Int] =
+    this match
+      case None                                     => Option.empty
+      case MicroShuffle(shuffleDistance = distance) => Some(distance)
+      case BandShuffle(shuffleDistance = distance)  => Some(distance)
+
+  /** Detector binning the design assumes. */
+  def designBinning: Option[Int] =
+    this match
+      case None                        => Option.empty
+      case MicroShuffle(binning = bin) => Some(bin)
+      case BandShuffle(binning = bin)  => Some(bin)
+
 object MosNodAndShuffle:
 
   /** @group Optics */

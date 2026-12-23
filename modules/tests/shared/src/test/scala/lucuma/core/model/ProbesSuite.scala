@@ -73,3 +73,43 @@ final class ProbesSuite extends FunSuite:
     modes.filterNot(_.tag.startsWith("gnirs")).foreach: m =>
       assert(probes.allowedProbes(m, Some(AltairMode.Ngs)).isEmpty, clue = m.tag)
       assertEquals(probes.defaultGuideProbe(m, TrackType.Sidereal, Some(AltairMode.Ngs)), None, clue = m.tag)
+
+  test("unguided is never an allowed or default probe"):
+    for
+      m <- modes
+      a <- None :: Enumerated[AltairMode].all.map(Some(_))
+    do
+      assert(!probes.allowedProbes(m, a).contains(GuideProbe.Unguided), clue = m.tag)
+      Enumerated[TrackType].all.foreach: t =>
+        assert(!probes.defaultGuideProbe(m, t, a).contains(GuideProbe.Unguided), clue = m.tag)
+
+  test("unguided may be chosen in every mode that guides, but never behind Altair"):
+    modes.foreach: m =>
+      assertEquals(probes.isProbeAllowed(m, GuideProbe.Unguided), !(m.isExchange || m.isDaytimeCalibration), clue = m.tag)
+      Enumerated[AltairMode].all.foreach: a =>
+        assert(!probes.isProbeAllowed(m, GuideProbe.Unguided, Some(a)), clue = s"${m.tag} / ${a.tag}")
+
+  private val NodAndShuffleModes: List[ObservingModeType] =
+    List(
+      ObservingModeType.GmosNorthLongSlit,
+      ObservingModeType.GmosSouthLongSlit,
+      ObservingModeType.GmosNorthMos,
+      ObservingModeType.GmosSouthMos,
+      ObservingModeType.GmosSouthIfu
+    )
+
+  test("nod & shuffle guides with the GMOS OIWFS only"):
+    NodAndShuffleModes.foreach: m =>
+      assertEquals(probes.allowedProbes(m, nodAndShuffle = true).toList, List(GuideProbe.GmosOIWFS), clue = m.tag)
+      assert(probes.isProbeAllowed(m, GuideProbe.GmosOIWFS, nodAndShuffle = true), clue = m.tag)
+      assert(!probes.isProbeAllowed(m, GuideProbe.PWFS1, nodAndShuffle = true), clue = m.tag)
+      assert(!probes.isProbeAllowed(m, GuideProbe.PWFS2, nodAndShuffle = true), clue = m.tag)
+      assertEquals(probes.defaultGuideProbe(m, TrackType.Sidereal, nodAndShuffle = true), Some(GuideProbe.GmosOIWFS), clue = m.tag)
+
+  test("nod & shuffle has no default probe for a nonsidereal target, which the OIWFS cannot track"):
+    NodAndShuffleModes.foreach: m =>
+      assertEquals(probes.defaultGuideProbe(m, TrackType.Nonsidereal, nodAndShuffle = true), None, clue = m.tag)
+
+  test("nod & shuffle may still go unguided"):
+    NodAndShuffleModes.foreach: m =>
+      assert(probes.isProbeAllowed(m, GuideProbe.Unguided, nodAndShuffle = true), clue = m.tag)

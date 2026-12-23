@@ -70,6 +70,20 @@ final class CoordinatesSuite extends munit.DisciplineSuite {
     }
   }
 
+  test("angularDistance must be 180° between antipodal points, within 0.1″") {
+    // Haversine loses precision near 180°, so the tolerance is wider than elsewhere. Rounding
+    // can also push the haversine term slightly above 1 (e.g. for the explicit pair below).
+    def offFrom180(a: Coordinates, b: Coordinates): Long =
+      (a.angularDistance(b).toMicroarcseconds - Angle.Angle180.toMicroarcseconds).abs
+    val a = Coordinates(RA.fromDoubleDegrees(0), Dec.fromDoubleDegrees(2.5).get)
+    val b = Coordinates(RA.fromDoubleDegrees(180), Dec.fromDoubleDegrees(-2.5).get)
+    assert(offFrom180(a, b) <= 100000L)
+    forAll { (c: Coordinates) =>
+      val antipode = Coordinates(c.ra.flip, Dec.fromAngle.getOption(-c.dec.toAngle).get)
+      assert(offFrom180(c, antipode) <= 100000L)
+    }
+  }
+
   test(
     "angularDistance must be 90° between either pole and any point on the equator, regardless of RA, within 1µas"
   ) {

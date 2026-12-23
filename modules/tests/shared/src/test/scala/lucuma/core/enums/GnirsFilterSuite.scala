@@ -3,7 +3,6 @@
 
 package lucuma.core.enums
 
-import cats.syntax.eq.*
 import lucuma.core.math.Wavelength
 import munit.DisciplineSuite
 
@@ -60,11 +59,26 @@ final class GnirsFilterSuite extends DisciplineSuite {
     assert(GnirsFilter.SpectroscopyAcquisitionFilters.toList.contains(GnirsFilter.PAH))
   }
 
-  test("imaging acquisition filters are the imaging filters, plus H2") {
-    // Order is presentational, so compare membership.
-    val (h2, imaging) = GnirsFilter.ImagingAcquisitionFilters.toList.partition(_ === GnirsFilter.H2)
-    assertEquals(h2, List(GnirsFilter.H2))
-    assertEquals(imaging.toSet, GnirsFilter.values.filter(_.imagingWidth.isDefined).toSet)
+  test("imaging acquisition filters are the imaging filters") {
+    // An imaging acquisition defaults to the first science filter, so every imaging
+    // filter must be an acquisition filter.  Order is presentational, so compare membership.
+    assertEquals(
+      GnirsFilter.ImagingAcquisitionFilters.toList.toSet,
+      GnirsFilter.values.filter(_.imagingWidth.isDefined).toSet
+    )
+  }
+
+  test("imaging acquisition filters are offered in wavelength order") {
+    val pms = GnirsFilter.ImagingAcquisitionFilters.toList.map(_.centralWavelength.toPicometers.value.value)
+    assertEquals(pms, pms.sorted)
+  }
+
+  test("H2 and PAH imaging bandpasses") {
+    def range(lo: Int, hi: Int): Option[(Int, Int)] = Some((lo, hi))
+    def bandpass(f: GnirsFilter): Option[(Int, Int)] =
+      f.imagingWidth.map(b => (b.lower.toPicometers.value.value, b.upper.toPicometers.value.value))
+    assertEquals(bandpass(GnirsFilter.H2),  range(2_105_000, 2_137_000))
+    assertEquals(bandpass(GnirsFilter.PAH), range(3_270_000, 3_320_000))
   }
 
   test("the J and K of an imaging acquisition are the photometric filters, not the orders") {

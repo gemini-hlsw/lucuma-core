@@ -34,7 +34,7 @@ object GmosNorthIfuFpu:
 
   /**
    * The IFU aperture that widens to the given focal plane unit, if any.  The inverse of `fpu`.
-   * Empty for every non-IFU unit and for the nod & shuffle IFUs, which this mode does not offer.
+   * Empty for every non-IFU unit.
    */
   def fromFpu(fpu: GmosNorthFpu): Option[GmosNorthIfuFpu] =
     Enumerated[GmosNorthIfuFpu].all.find(_.fpu === fpu)

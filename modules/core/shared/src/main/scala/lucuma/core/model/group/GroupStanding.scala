@@ -29,6 +29,13 @@ import lucuma.core.model.Group
 sealed trait GroupStanding:
   def status: GroupStandingStatus
 
+  /** The complete or unschedulable group that decides the standing, if not viable. */
+  def decidingGroup: Option[Group.Id] =
+    this match
+      case GroupStanding.Viable           => None
+      case GroupStanding.Complete(g)      => Some(g)
+      case GroupStanding.Unschedulable(g) => Some(g)
+
 object GroupStanding:
 
   /** None of the groups it belongs to is complete or unschedulable. */

@@ -69,6 +69,17 @@ object GroupConstraintViolation:
      */
     case ObservationsPerNightMaximum(night: ObservingNight)
 
+    /**
+     * `element` of an AND group was rejected in QA: an observation whose QA
+     * state is usable or fail, or a subgroup whose elements were all
+     * rejected.  It can never count as complete, so the group needs it until
+     * a waiver accepts its rejection, which takes it out of the group's
+     * requirement.  (To replace it, add a new element and waive this one.)
+     * A group whose elements are all rejected, and all waived, is left with
+     * nothing to observe: it is empty.
+     */
+    case RejectedElement(element: Either[Group.Id, Observation.Id])
+
     override def code: GroupConstraintViolationCode =
       this match
         case Order(_)                       => GroupConstraintViolationCode.Order
@@ -77,12 +88,13 @@ object GroupConstraintViolation:
         case SameNight(_)                   => GroupConstraintViolationCode.SameNight
         case ObservationsPerNightMinimum(_) => GroupConstraintViolationCode.ObservationsPerNightMinimum
         case ObservationsPerNightMaximum(_) => GroupConstraintViolationCode.ObservationsPerNightMaximum
+        case RejectedElement(_)             => GroupConstraintViolationCode.RejectedElement
 
   /**
    * A violation fixed rather than waived: observations at more than one site
-   * by moving them to one site, too few elements by setting a minimum or
-   * adding a replacement, and an unschedulable subgroup by fixing or waiving
-   * its own violations.
+   * by moving them to one site, too few elements in an OR group by lowering
+   * its minimum or adding a replacement, and an unschedulable subgroup by
+   * fixing or waiving its own violations.
    */
   enum Unwaivable extends GroupConstraintViolation:
 
@@ -95,7 +107,7 @@ object GroupConstraintViolation:
      */
     case ObservationsPerNightMultipleSites
 
-    /** Too few elements remain to complete the group. */
+    /** Too few viable elements remain to reach an OR group's minimum. */
     case InsufficientElements
 
     /** `subgroup`, which the group needs, can no longer be completed. */

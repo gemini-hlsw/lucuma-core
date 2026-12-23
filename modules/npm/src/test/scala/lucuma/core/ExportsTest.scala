@@ -26,6 +26,9 @@ class ExportsTest extends munit.FunSuite {
     // Test rounding
     assertNoDiff(deg2dms(-0.000001), "+00:00:00.00")
     assertNoDiff(deg2dms(0.000001), "+00:00:00.00")
+    // South rounds a tie away from zero, as north does
+    assertNoDiff(deg2dms(dms2deg("+17:33:56.395")), "+17:33:56.40")
+    assertNoDiff(deg2dms(dms2deg("-17:33:56.395")), "-17:33:56.40")
     // Large values
     assertNoDiff(deg2dms(972000000000d), "+31:59:05.22")
   }
@@ -68,6 +71,185 @@ class ExportsTest extends munit.FunSuite {
     // Before 14:00 local time the night belongs to the current calendar day
     assertNoDiff(dateToLocalObservingNight(new js.Date(2025, 0, 15, 2, 0, 0)), "2025-01-15")
     assertNoDiff(dateToLocalObservingNight(new js.Date(2025, 0, 15, 13, 59, 59)), "2025-01-15")
+  }
+
+  test("observingNightAt changes night at 14:00 site time") {
+    // Hawaii is UTC-10 all year, so the night changes at 00:00 UTC
+    assertNoDiff(observingNightAt("GN", new js.Date("2026-12-16T23:59:59Z")), "2026-12-16")
+    assertNoDiff(observingNightAt("GN", new js.Date("2026-12-17T00:00:00Z")), "2026-12-17")
+    // Chile is UTC-3 in summer, so the night changes at 17:00 UTC
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-12-16T16:59:59Z")), "2026-12-16")
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-12-16T17:00:00Z")), "2026-12-17")
+    // Chile is UTC-4 in winter, so the night changes at 18:00 UTC
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-07-15T17:59:59Z")), "2026-07-15")
+    assertNoDiff(observingNightAt("GS", new js.Date("2026-07-15T18:00:00Z")), "2026-07-16")
+  }
+
+  test("observingNightAt rejects invalid input") {
+    val date = new js.Date("2026-12-16T20:00:00Z")
+    interceptMessage[IllegalArgumentException]("Invalid site: XX")(observingNightAt("XX", date))
+    interceptMessage[IllegalArgumentException]("Invalid date"):
+      observingNightAt("GN", new js.Date("invalid"))
+  }
+
+  test("semesterAt changes semester at 14:00 site time") {
+    // Hawaii is UTC-10, so semester B starts at 00:00 UTC on 1 August
+    assertEquals(semesterAt("GN", new js.Date("2026-07-31T23:59:59Z")).toOption, Some("2026A"))
+    assertEquals(semesterAt("GN", new js.Date("2026-08-01T00:00:00Z")).toOption, Some("2026B"))
+    // Chile is UTC-4 in winter, so semester B starts at 18:00 UTC on 31 July
+    assertEquals(semesterAt("GS", new js.Date("2026-07-31T17:59:59Z")).toOption, Some("2026A"))
+    assertEquals(semesterAt("GS", new js.Date("2026-07-31T18:00:00Z")).toOption, Some("2026B"))
+    // January belongs to semester B of the previous year
+    assertEquals(semesterAt("GN", new js.Date("2027-01-15T12:00:00Z")).toOption, Some("2026B"))
+  }
+
+  test("semesterAt rejects invalid input") {
+    interceptMessage[IllegalArgumentException]("Invalid site: XX"):
+      semesterAt("XX", new js.Date("2026-12-16T20:00:00Z"))
+    interceptMessage[IllegalArgumentException]("Invalid date"):
+      semesterAt("GN", new js.Date("invalid"))
+  }
+
+  test("programSemester") {
+    assertEquals(programSemester("G-2027B-1234-Q").toOption, Some("2027B"))
+    assertEquals(programSemester("G-2026A-0001-C").toOption, Some("2026A"))
+    assertEquals(programSemester("G-2027B-ENG-GMOSN-01").toOption, Some("2027B"))
+    // A proposal reference is not a program reference
+    assertEquals(programSemester("G-2027B-0123").toOption, None)
+    // Example programs have no semester
+    assertEquals(programSemester("G-EXM-GMOSN").toOption, None)
+    assertEquals(programSemester("p-172").toOption, None)
+    assertEquals(programSemester("").toOption, None)
+  }
+
+  test("proposalSemester") {
+    assertEquals(proposalSemester("G-2027B-0123").toOption, Some("2027B"))
+    assertEquals(proposalSemester("G-2027B-0123-Q").toOption, None)
+    assertEquals(proposalSemester("p-110").toOption, None)
+  }
+
+  test("formatRa rounds with carry") {
+    assertNoDiff(formatRa(hms2deg("01:01:45.034320"), 2), "01:01:45.03")
+    assertNoDiff(formatRa(hms2deg("01:01:45.036"), 2), "01:01:45.04")
+    assertNoDiff(formatRa(hms2deg("01:01:59.999"), 2), "01:02:00.00")
+    assertNoDiff(formatRa(hms2deg("23:59:59.999999"), 2), "00:00:00.00")
+    assertNoDiff(formatRa(hms2deg("01:00:00.5"), 0), "01:00:01")
+    assertNoDiff(formatRa(hms2deg("12:34:56.123456"), 6), "12:34:56.123456")
+    assertNoDiff(formatRa(-15.0, 3), "23:00:00.000")
+  }
+
+  test("formatDec rounds with carry") {
+    assertNoDiff(formatDec(dms2deg("+20:55:43.744800"), 1), "+20:55:43.7")
+    assertNoDiff(formatDec(dms2deg("+17:33:56.39"), 1), "+17:33:56.4")
+    assertNoDiff(formatDec(dms2deg("-17:33:56.39"), 1), "-17:33:56.4")
+    assertNoDiff(formatDec(dms2deg("+20:55:59.999"), 1), "+20:56:00.0")
+    assertNoDiff(formatDec(dms2deg("+89:59:59.999"), 1), "+90:00:00.0")
+    assertNoDiff(formatDec(dms2deg("-05:00:00.5"), 0), "-05:00:01")
+    assertNoDiff(formatDec(23.4375, 2), "+23:26:15.00")
+    // A value that rounds to zero has a + sign
+    assertNoDiff(formatDec(-0.00000001, 1), "+00:00:00.0")
+  }
+
+  test("formatRa and formatDec reject invalid decimals") {
+    interceptMessage[IllegalArgumentException]("Invalid decimals: 7 (must be 0 to 6)")(
+      formatRa(0, 7)
+    )
+    interceptMessage[IllegalArgumentException]("Invalid decimals: -1 (must be 0 to 6)")(
+      formatDec(0, -1)
+    )
+  }
+
+  test("angularSeparation in arcseconds") {
+    assertEquals(angularSeparation(30, -30, 30, -30), 0.0)
+    assertEqualsDouble(angularSeparation(30, -30, 30, -30 + 10.0 / 3600), 10.0, 1e-5)
+    // One second of RA at declination 60 is half an arcsecond on the sky
+    assertEqualsDouble(angularSeparation(30, 60, 30 + 1.0 / 3600, 60), 0.5, 1e-5)
+    assertEqualsDouble(angularSeparation(0, 0, 180, 0), 648000.0, 1e-5)
+    interceptMessage[IllegalArgumentException]("Invalid declination: 95"):
+      angularSeparation(0, 95, 0, 0)
+  }
+
+  test("bandInfo uses the ODB band names") {
+    val u = bandInfo("SLOAN_U").get
+    assertNoDiff(u.shortName, "u")
+    assertNoDiff(u.longName, "UV")
+    assertEquals((u.start, u.center, u.end), (333000, 356000, 379000))
+    assertNoDiff(bandInfo("GAIA_BP").get.shortName, "G_BP")
+    assertNoDiff(bandInfo("AP").get.shortName, "AP")
+    assertEquals(bandInfo("K").get.center, 2200000)
+
+    val odbBands = List("SLOAN_U",
+                        "SLOAN_G",
+                        "SLOAN_R",
+                        "SLOAN_I",
+                        "SLOAN_Z",
+                        "U",
+                        "B",
+                        "V",
+                        "R",
+                        "I",
+                        "Y",
+                        "J",
+                        "H",
+                        "K",
+                        "L",
+                        "M",
+                        "N",
+                        "Q",
+                        "AP",
+                        "GAIA",
+                        "GAIA_BP",
+                        "GAIA_RP"
+    )
+    assertEquals(odbBands.filter(bandInfo(_).isEmpty), Nil)
+
+    assertEquals(bandInfo("SloanU").toOption, None)
+    assertEquals(bandInfo("X").toOption, None)
+  }
+
+  test("imageQualityArcseconds uses the ODB preset names") {
+    assertEquals(imageQualityArcseconds("POINT_EIGHT").toOption, Some(0.8))
+    assertEquals(imageQualityArcseconds("TWO_POINT_ZERO").toOption, Some(2.0))
+    val presets = List("POINT_THREE",
+                       "POINT_FOUR",
+                       "POINT_SIX",
+                       "POINT_EIGHT",
+                       "ONE_POINT_ZERO",
+                       "ONE_POINT_TWO",
+                       "ONE_POINT_FIVE",
+                       "TWO_POINT_ZERO"
+    )
+    assertEquals(presets.flatMap(imageQualityArcseconds(_).toOption),
+                 List(0.3, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0)
+    )
+    assertEquals(imageQualityArcseconds("point_eight").toOption, None)
+  }
+
+  test("cloudExtinctionPercentile uses the ODB preset names") {
+    val presets = List("ZERO",
+                       "POINT_ONE",
+                       "POINT_THREE",
+                       "POINT_FIVE",
+                       "ONE_POINT_ZERO",
+                       "TWO_POINT_ZERO",
+                       "THREE_POINT_ZERO"
+    )
+    assertEquals(presets.flatMap(cloudExtinctionPercentile(_).toOption),
+                 List(50.0, 55, 70, 75, 80, 95, 100)
+    )
+    assertEquals(cloudExtinctionPercentile("X").toOption, None)
+  }
+
+  test("skyBackgroundPercentile uses the ODB names") {
+    val values = List("DARKEST", "DARK", "GRAY", "BRIGHT")
+    assertEquals(values.flatMap(skyBackgroundPercentile(_).toOption), List(20.0, 50, 80, 100))
+    assertEquals(skyBackgroundPercentile("darkest").toOption, None)
+  }
+
+  test("waterVaporPercentile uses the ODB names") {
+    val values = List("VERY_DRY", "DRY", "MEDIAN", "WET")
+    assertEquals(values.flatMap(waterVaporPercentile(_).toOption), List(20.0, 50, 80, 100))
+    assertEquals(waterVaporPercentile("X").toOption, None)
   }
 
   test("parseAttachmentId") {
@@ -196,6 +378,17 @@ class ExportsTest extends munit.FunSuite {
     assertNoDiff(ra180.hms, "12:00:00.000")
     assertEquals(ra180.degrees, 180.0)
     assertEquals(ra180.hours, 12.0)
+  }
+
+  test("toRightAscension keeps double precision") {
+    val ra = toRightAscension(187.70593)
+    assertEquals(ra.degrees, 187.70593)
+    assertEquals(ra.hours, 12.513728666666667)
+
+    // Must not round up to a full circle
+    val raWrap = toRightAscension(359.99999)
+    assertEquals(raWrap.degrees, 359.99999)
+    assertEquals(raWrap.hours, 23.999999333333335)
   }
 
   test("toDeclination") {

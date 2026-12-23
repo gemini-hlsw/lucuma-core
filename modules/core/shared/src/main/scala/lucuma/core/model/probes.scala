@@ -32,30 +32,41 @@ trait probes:
    *
    * Behind Altair the probe is fixed to the one holding its natural guide
    * star, and Altair only supports GNIRS.
+   *
+   * With GMOS nod & shuffle on (`nodAndShuffle`), only the GMOS OIWFS guides.
+   *
+   * `GuideProbe.Unguided` is never in this set, so it is never a default.
    */
   def allowedProbes(
     observingMode: ObservingModeType,
-    altair:        Option[AltairMode] = None
+    altair:        Option[AltairMode] = None,
+    nodAndShuffle: Boolean = false
   ): SortedSet[GuideProbe] =
-    val isGnirs: Boolean =
+    val isGnirs: Boolean             =
       ObservingModeType.toFacility.getOption(observingMode).exists(_.instrument === Instrument.Gnirs)
-    altair match
-      case Some(mode) if isGnirs => SortedSet(mode.guideProbe)
-      case Some(_)               => SortedSet.empty
-      case None                  =>
-        observingMode match
-          // Exchange and daytime calibration observations have no guided target.
-          case _: DaytimeCalibrationObservingModeType => SortedSet.empty
-          case _: ExchangeObservingModeType           => SortedSet.empty
-          case _: VisitorObservingModeType            => Pwfs
-          case m: FacilityObservingModeType           => facilityProbes(m)
+    val allowed: SortedSet[GuideProbe] =
+      altair match
+        case Some(mode) if isGnirs => SortedSet(mode.guideProbe)
+        case Some(_)               => SortedSet.empty
+        case None                  =>
+          observingMode match
+            // Exchange and daytime calibration observations have no guided target.
+            case _: DaytimeCalibrationObservingModeType => SortedSet.empty
+            case _: ExchangeObservingModeType           => SortedSet.empty
+            case _: VisitorObservingModeType            => Pwfs
+            case m: FacilityObservingModeType           => facilityProbes(m)
+    if nodAndShuffle then allowed.filter(_ === GuideProbe.GmosOIWFS) else allowed
 
   def isProbeAllowed(
     observingMode: ObservingModeType,
     probe:         GuideProbe,
-    altair:        Option[AltairMode] = None
+    altair:        Option[AltairMode] = None,
+    nodAndShuffle: Boolean = false
   ): Boolean =
-    allowedProbes(observingMode, altair).contains(probe)
+    probe match
+      // A mode that guides may also go unguided by choice, but never behind Altair.
+      case GuideProbe.Unguided => altair.isEmpty && allowedProbes(observingMode).nonEmpty
+      case p                   => allowedProbes(observingMode, altair, nodAndShuffle).contains(p)
 
   // Split out so the compiler enforces exhaustivity: adding a facility mode
   // must not silently fall through to a MatchError at runtime.
@@ -76,7 +87,7 @@ trait probes:
         Pwfs
       case FacilityObservingModeType.GhostIfu =>
         Pwfs
-      case FacilityObservingModeType.ScorpioLongSlit =>
+      case FacilityObservingModeType.ScorpioLongSlit | FacilityObservingModeType.ScorpioImaging =>
         Pwfs
 
   /**
@@ -87,9 +98,10 @@ trait probes:
   def defaultGuideProbe(
     observingMode: ObservingModeType,
     trackType:     TrackType,
-    altair:        Option[AltairMode] = None
+    altair:        Option[AltairMode] = None,
+    nodAndShuffle: Boolean = false
   ): Option[GuideProbe] =
-    allowedProbes(observingMode, altair)
+    allowedProbes(observingMode, altair, nodAndShuffle)
       .filter:
         case GuideProbe.GmosOIWFS | GuideProbe.Flamingos2OIWFS => trackType === TrackType.Sidereal
         case _                                                 => true

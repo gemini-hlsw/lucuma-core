@@ -32,6 +32,12 @@ trait Enumerated[A] extends Order[A] with Encoder[A] with Decoder[A]:
   /** Select the member of this enumeration with the given tag, throwing if absent. */
   def unsafeFromTag(tag: String): A = fromTag(tag).getOrElse(sys.error("Invalid tag: " + tag))
 
+  /**
+   * Select the member of this enumeration with the given tag in screaming snake case (its JSON and
+   * GraphQL name), if any.
+   */
+  def fromScreamingSnakeCaseTag(s: String): Option[A] = screamingSnakeCaseTagToValue.get(s)
+
   def compare(a: A, b: A): Int =
     Order[Int].compare(tagToValue(tag(a))._2, tagToValue(tag(b))._2)
 
@@ -39,15 +45,14 @@ trait Enumerated[A] extends Order[A] with Encoder[A] with Decoder[A]:
   private lazy val tagToValue: Map[String, (A, Int)] =
     all.mapWithIndex((a, n) => (tag(a), (a, n))).toMap
 
-  // Hashed screaming snake case tag lookup, for efficient use as a `Decoder`.
+  // Hashed screaming snake case tag lookup, for efficient use in `fromScreamingSnakeCaseTag`.
   private lazy val screamingSnakeCaseTagToValue: Map[String, A] =
     all.map(a => (tag(a).toScreamingSnakeCase, a)).toMap
 
   // Decoder
   def apply(c: HCursor): Decoder.Result[A] =
     c.as[String].flatMap { s =>
-      screamingSnakeCaseTagToValue
-        .get(s)
+      fromScreamingSnakeCaseTag(s)
         .toRight(DecodingFailure(s"Could not parse enumerated type value '$s'", c.history))
     }
 
