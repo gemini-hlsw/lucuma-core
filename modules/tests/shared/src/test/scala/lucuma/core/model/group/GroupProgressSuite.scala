@@ -11,6 +11,7 @@ import lucuma.core.enums.GroupStatus
 import lucuma.core.model.Observation
 import lucuma.core.model.group.arb.ArbGroupProgress
 import lucuma.core.syntax.display.*
+import lucuma.core.syntax.ids.*
 import munit.DisciplineSuite
 
 final class GroupProgressSuite extends DisciplineSuite:
@@ -19,7 +20,7 @@ final class GroupProgressSuite extends DisciplineSuite:
 
   checkAll("Eq[GroupProgress]", EqTests[GroupProgress].eqv)
 
-  private val ObsId: Observation.Id = Observation.Id.fromLong(1L).get
+  private val ObsId: Observation.Id = 1L.obsId
   private val Order: GroupConstraintViolation.Waivable =
     GroupConstraintViolation.Waivable.Order(Right(ObsId))
 

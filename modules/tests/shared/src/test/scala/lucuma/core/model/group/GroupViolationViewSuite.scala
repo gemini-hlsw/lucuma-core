@@ -12,6 +12,7 @@ import lucuma.core.model.Observation
 import lucuma.core.model.ObservingNight
 import lucuma.core.model.group.GroupConstraintViolation.Unwaivable
 import lucuma.core.model.group.GroupConstraintViolation.Waivable
+import lucuma.core.syntax.ids.*
 import lucuma.core.util.TimeSpan
 
 import java.time.Duration
@@ -19,8 +20,8 @@ import java.time.LocalDate
 
 class GroupViolationViewSuite extends munit.FunSuite:
 
-  private val ObsId: Observation.Id = Observation.Id.fromLong(1L).get
-  private val SubId: Group.Id       = Group.Id.fromLong(2L).get
+  private val ObsId: Observation.Id = 1L.obsId
+  private val SubId: Group.Id       = 2L.groupId
   private val Night: ObservingNight =
     ObservingNight.fromSiteAndLocalDate(Site.GN, LocalDate.of(2026, 11, 21))
 
