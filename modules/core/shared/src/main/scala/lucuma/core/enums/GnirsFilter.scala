@@ -56,7 +56,8 @@ enum GnirsFilter(
   case K extends              GnirsFilter("K",              "K",         "K: 2.20µm",           2_200_000.pm.some, none,                                (2_030_000, 2_370_000).pmRange.some, FilterType.BroadBand)     // Imaging bandpass: 2.03-2.37µm (Δλ = 340nm)
 
   /**
-   * The MK filters are small and only cover the inner circular region of the imaging field.
+   * Y-MK, J-MK and K-MK see the smaller circular field; every other imaging filter
+   * (order-blocking, narrow-band, H-MK) sees the full keyhole.
    * Only meaningful for filters used in imaging.
    */
   def fieldShape: GnirsFieldShape =
@@ -146,6 +147,6 @@ object GnirsFilter:
       case Y | J | K => s"${f.shortName} (phot)"
       case _ => f.shortName
 
-  // Andy has requested that the display names be unambiguous. However, shortName is used for parsing the 
+  // Andy has requested that the display names be unambiguous. However, shortName is used for parsing the
   // phase 0 tables in explore, so we don't want to change those.
   given Display[GnirsFilter] = Display.by(toShortDisplayName, _.longName)
