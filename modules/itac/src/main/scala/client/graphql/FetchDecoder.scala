@@ -3,17 +3,19 @@
 
 package client.graphql
 
-import cats.syntax.all.*
 import cats.data.NonEmptyList
+import cats.syntax.all.*
 import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.ItacObservation
 import edu.gemini.tac.qengine.p1.ItacTarget
 import edu.gemini.tac.qengine.p1.Proposal
 import eu.timepit.refined.types.numeric.NonNegShort
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import eu.timepit.refined.types.numeric.PosLong
 import io.circe.Decoder
 import io.circe.DecodingFailure
 import io.circe.refined.*
+import lucuma.core.enums.AltairMode
 import lucuma.core.enums.ObservationWorkflowState
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.ProposalStatus
@@ -41,8 +43,6 @@ import lucuma.core.util.DateInterval
 import lucuma.core.util.TimeSpan
 
 import java.time.LocalDate
-import eu.timepit.refined.types.numeric.PosBigDecimal
-import lucuma.core.enums.AltairMode
 
 object FetchDecoder:
 

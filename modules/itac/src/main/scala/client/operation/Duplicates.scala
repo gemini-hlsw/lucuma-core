@@ -4,16 +4,16 @@
 package itac.operation
 
 import cats.effect.ExitCode
-import cats.implicits._
-import itac.Workspace
-import itac.Operation
-import itac.util.TargetDuplicationChecker
 import cats.effect.Sync
+import cats.implicits.*
 import edu.gemini.tac.qengine.p1.Proposal
+import itac.Operation
+import itac.Workspace
 import itac.util.Colors
+import itac.util.TargetDuplicationChecker
 import lucuma.core.math.Angle
-import lucuma.core.math.RightAscension
 import lucuma.core.math.Declination
+import lucuma.core.math.RightAscension
 import org.typelevel.log4cats.Logger
 
 object Duplicates:

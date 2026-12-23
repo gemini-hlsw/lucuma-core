@@ -11,6 +11,7 @@ import edu.gemini.tac.qengine.impl.block.Block
 import edu.gemini.tac.qengine.log.RejectRestrictedBin
 import edu.gemini.tac.qengine.p1.*
 import eu.timepit.refined.types.numeric.PosInt
+import lucuma.core.enums.AltairMode
 import lucuma.core.enums.Half
 import lucuma.core.enums.ScienceBand
 import lucuma.core.enums.Site
@@ -28,7 +29,6 @@ import lucuma.core.model.Semester
 import lucuma.core.model.Semester.YearInt
 import lucuma.core.util.Enumerated
 import lucuma.core.util.TimeSpan
-import lucuma.core.enums.AltairMode
 
 class CompositeTimeRestrictionResourceTest extends ItacSuite {
   import TimeAccountingCategory.US

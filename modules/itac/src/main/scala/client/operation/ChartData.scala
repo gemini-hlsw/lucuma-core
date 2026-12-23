@@ -4,21 +4,22 @@
 package itac
 package operation
 
-import cats.effect._
-import cats.implicits._
-import java.nio.file.Path
-import itac.util.Colors
+import cats.effect.*
+import cats.implicits.*
 import edu.gemini.tac.qengine.impl.QueueEngine3
+import itac.util.Colors
 import lucuma.core.data.PerSite
-import org.typelevel.log4cats.Logger
-import lucuma.core.enums.ScienceBand
-import lucuma.core.enums.TooActivation
-import lucuma.core.enums.FacilityObservingModeType
-import lucuma.core.enums.VisitorObservingModeType
-import lucuma.core.enums.Site
-import lucuma.core.util.Enumerated
-import lucuma.core.enums.ExchangeObservingModeType
 import lucuma.core.enums.DaytimeCalibrationObservingModeType
+import lucuma.core.enums.ExchangeObservingModeType
+import lucuma.core.enums.FacilityObservingModeType
+import lucuma.core.enums.ScienceBand
+import lucuma.core.enums.Site
+import lucuma.core.enums.TooActivation
+import lucuma.core.enums.VisitorObservingModeType
+import lucuma.core.util.Enumerated
+import org.typelevel.log4cats.Logger
+
+import java.nio.file.Path
 
 object ChartData {
 

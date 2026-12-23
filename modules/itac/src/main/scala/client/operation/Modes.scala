@@ -4,14 +4,15 @@
 package itac
 package operation
 
-import itac.util.Colors
-import java.nio.file.Path
-import cats.effect._
-import cats.implicits._
+import cats.effect.*
+import cats.implicits.*
 import edu.gemini.tac.qengine.impl.QueueEngine3
+import itac.util.Colors
 import lucuma.core.data.PerSite
-import org.typelevel.log4cats.Logger
 import lucuma.core.enums.ScienceBand
+import org.typelevel.log4cats.Logger
+
+import java.nio.file.Path
 
 object Modes {
 

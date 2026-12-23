@@ -14,12 +14,18 @@ import com.monovore.decline.Command
 import com.monovore.decline.Opts
 import com.monovore.decline.effect.CommandIOApp
 import edu.gemini.tac.qengine.impl.QueueEngine3 as QueueEngine
+import itac.operation.ChartData
+import itac.operation.DirectorSpreadsheet
+import itac.operation.Duplicates
 import itac.operation.Init
 import itac.operation.Ls
+import itac.operation.Modes
 import itac.operation.NgoSpreadsheet
 import itac.operation.Queue
 import itac.operation.StaffEmailSpreadsheet
 import lucuma.core.data.PerSite
+import lucuma.core.enums.Site
+import lucuma.core.math.Angle
 import lucuma.core.model.ProposalReference
 import lucuma.core.model.Semester
 import org.typelevel.log4cats.Logger
@@ -28,12 +34,6 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
 import java.nio.file.Path
 import java.nio.file.Paths
 import scala.util.control.NonFatal
-import lucuma.core.math.Angle
-import itac.operation.Duplicates
-import itac.operation.Modes
-import itac.operation.DirectorSpreadsheet
-import lucuma.core.enums.Site
-import itac.operation.ChartData
 
 object Main extends CommandIOApp(
   name    = "itac",

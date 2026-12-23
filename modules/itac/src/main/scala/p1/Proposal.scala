@@ -5,6 +5,7 @@ package edu.gemini.tac.qengine.p1
 
 import cats.data.NonEmptyList
 import cats.syntax.all.*
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import lucuma.core.data.Metadata
 import lucuma.core.enums.Observatory
 import lucuma.core.enums.ScienceBand
@@ -23,7 +24,6 @@ import java.io.File
 import java.time.LocalDate
 
 import GroupTree.flattenAndScale
-import eu.timepit.refined.types.numeric.PosBigDecimal
 
 case class Proposal(
   xmlFile: Option[File],

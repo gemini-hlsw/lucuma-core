@@ -13,6 +13,7 @@ import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.ItacObservation
 import edu.gemini.tac.qengine.p1.ItacTarget
 import edu.gemini.tac.qengine.p1.Proposal
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.ScienceBand
 import lucuma.core.enums.SkyBackground
@@ -37,7 +38,6 @@ import lucuma.core.util.TimeSpan
 import java.io.File
 import scala.xml.Elem
 import scala.xml.Node
-import eu.timepit.refined.types.numeric.PosBigDecimal
 
 trait ProposalXml2[F[_]]:
   def proposal: F[Proposal]

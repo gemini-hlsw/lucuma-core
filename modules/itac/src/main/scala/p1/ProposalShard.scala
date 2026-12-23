@@ -5,6 +5,7 @@ package edu.gemini.tac.qengine.p1
 
 import cats.kernel.Order
 import cats.syntax.all.*
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import lucuma.core.data.Metadata
 import lucuma.core.enums.ScienceBand
 import lucuma.core.enums.Site
@@ -13,7 +14,6 @@ import lucuma.core.enums.TooActivation
 import lucuma.core.model.Allocation
 import lucuma.core.model.ProposalReference
 import lucuma.core.util.TimeSpan
-import eu.timepit.refined.types.numeric.PosBigDecimal
 
 /**
  * The slice of a proposal relevant to a specific site and allocation, with observations filtered

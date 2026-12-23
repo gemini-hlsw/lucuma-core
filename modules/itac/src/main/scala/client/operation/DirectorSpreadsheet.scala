@@ -3,28 +3,29 @@
 
 package itac.operation
 
-import itac._
-import java.nio.file.Path
 import cats.effect.ExitCode
-import cats.implicits._
-import org.apache.poi.hssf.usermodel.HSSFWorkbookFactory
 import cats.effect.Sync
+import cats.implicits.*
+import edu.gemini.tac.qengine.impl.QueueEngine3
+import itac.*
+import lucuma.core.data.PerSite
+import lucuma.core.enums.FacilityObservingModeType
+import lucuma.core.enums.ScienceBand
+import lucuma.core.enums.Site
+import lucuma.core.enums.VisitorObservingModeType
+import lucuma.core.util.Enumerated
+import org.apache.poi.hssf.usermodel.HSSFWorkbook
+import org.apache.poi.hssf.usermodel.HSSFWorkbookFactory
+import org.apache.poi.ss.usermodel.BorderStyle
+import org.apache.poi.ss.usermodel.Cell
+import org.apache.poi.ss.usermodel.CellStyle
 import org.apache.poi.ss.usermodel.FillPatternType
 import org.apache.poi.ss.usermodel.IndexedColors
-import org.apache.poi.ss.usermodel.CellStyle
-import org.apache.poi.ss.usermodel.Cell
-import org.apache.poi.ss.usermodel.BorderStyle
-import java.nio.file.Paths
-import lucuma.core.data.PerSite
-import edu.gemini.tac.qengine.impl.QueueEngine3
-import lucuma.core.enums.ScienceBand
-import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import org.typelevel.log4cats.Logger
+
+import java.nio.file.Path
+import java.nio.file.Paths
 import scala.math.BigDecimal.RoundingMode
-import lucuma.core.enums.FacilityObservingModeType
-import lucuma.core.enums.VisitorObservingModeType
-import lucuma.core.enums.Site
-import lucuma.core.util.Enumerated
 
 object DirectorSpreadsheet {
 

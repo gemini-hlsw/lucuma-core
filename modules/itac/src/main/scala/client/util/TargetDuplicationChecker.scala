@@ -3,17 +3,18 @@
 
 package itac.util
 
-import cats.implicits._
-import edu.gemini.tac.qengine.p1.Proposal
-import scala.collection.immutable.Queue
 import cats.data.NonEmptyChain
-import edu.gemini.tac.qengine.p1.ItacTarget
-import lucuma.core.math.Coordinates
+import cats.implicits.*
 import edu.gemini.tac.qengine.p1.ItacObservation
-import lucuma.core.math.Angle
-import lucuma.core.model.ProposalReference
+import edu.gemini.tac.qengine.p1.ItacTarget
+import edu.gemini.tac.qengine.p1.Proposal
 import lucuma.core.enums.ObservingModeType
+import lucuma.core.math.Angle
+import lucuma.core.math.Coordinates
 import lucuma.core.model.ProgramReference
+import lucuma.core.model.ProposalReference
+
+import scala.collection.immutable.Queue
 
 /**
  *
