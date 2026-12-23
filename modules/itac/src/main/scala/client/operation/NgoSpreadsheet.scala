@@ -171,7 +171,7 @@ object NgoSpreadsheet {
         // val (progTime, partTime) = ProgramPartnerTime.programAndPartnerTime(p, b)
 
         addCell(Reference, p.reference.label)
-        addCell(Rank, p.ranking.value)
+        addCell(Rank, s.ranking.value)
         addCell(Band, b.intValue)
         addCell(ProgId, p.programReference.label)
         addCell(PIName, p.piName)
@@ -221,7 +221,7 @@ object NgoSpreadsheet {
       }
 
       addCell(Reference, p.reference.label)
-      addCell(Rank, p.ranking.value)
+      addCell(Rank, ps.ranking.value)
       addCell(Band, "")
       addCell(ProgId, "")
       addCell(PIName, p.piName)

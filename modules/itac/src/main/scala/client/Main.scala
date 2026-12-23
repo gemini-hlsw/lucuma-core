@@ -14,12 +14,18 @@ import com.monovore.decline.Command
 import com.monovore.decline.Opts
 import com.monovore.decline.effect.CommandIOApp
 import edu.gemini.tac.qengine.impl.QueueEngine3 as QueueEngine
+import itac.operation.ChartData
+import itac.operation.DirectorSpreadsheet
+import itac.operation.Duplicates
 import itac.operation.Init
 import itac.operation.Ls
+import itac.operation.Modes
 import itac.operation.NgoSpreadsheet
 import itac.operation.Queue
 import itac.operation.StaffEmailSpreadsheet
 import lucuma.core.data.PerSite
+import lucuma.core.enums.Site
+import lucuma.core.math.Angle
 import lucuma.core.model.ProposalReference
 import lucuma.core.model.Semester
 import org.typelevel.log4cats.Logger
@@ -179,17 +185,17 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Generate instrument scientist spreadsheets."
   //   )(InstrumentScientistSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile), PerSite.unfold(Workspace.Default.rolloverReport)).pure[Opts])
 
-  // lazy val directorSpreadsheet: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "director-spreadsheet",
-  //     header = "Generate Director spreadsheet."
-  //   )(DirectorSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile), PerSite.unfold(Workspace.Default.rolloverReport)).pure[Opts])
-  // lazy val host: Opts[String] =
-  //   Opts.option[String](
-  //     long = "host",
-  //     short = "h",
-  //     help = "ODB hostname, like gnodb.hi.gemini.edu"
-  //   )
+  lazy val directorSpreadsheet: Command[Operation[IO]] =
+    Command(
+      name   = "director-spreadsheet",
+      header = "Generate Director spreadsheet."
+    )(DirectorSpreadsheet[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile)).pure[Opts])
+  lazy val host: Opts[String] =
+    Opts.option[String](
+      long = "host",
+      short = "h",
+      help = "ODB hostname, like gnodb.hi.gemini.edu"
+    )
 
   // lazy val DefaultOdbPort = 8442
 
@@ -229,11 +235,11 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Create bulk-edits.xml"
   //   )(BulkEdits[IO].pure[Opts])
 
-  // lazy val chartData: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "chart-data",
-  //     header = "Create chart data for the specified queue."
-  //   )((siteConfig, rolloverReport).mapN(ChartData[IO](QueueEngine, _, _)))
+  lazy val chartData: Command[Operation[IO]] =
+    Command(
+      name   = "chart-data",
+      header = "Create chart data for the specified queue."
+    )(site.map(ChartData[IO](QueueEngine, _, PerSite.unfold(Workspace.Default.queueConfigFile))))
 
   // lazy val scheduling: Command[Operation[IO]] =
   //   Command(
@@ -241,23 +247,23 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Scheduling report."
   //   )((siteConfig, rolloverReport).mapN(Scheduling[IO](QueueEngine, _, _)))
 
-  // lazy val blueprints: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "blueprints",
-  //     header = "Blueprints report."
-  //   )((siteConfig, rolloverReport).mapN((sc, rr) => Blueprints[IO](QueueEngine, sc, rr)))
+  lazy val modes: Command[Operation[IO]] =
+    Command(
+      name   = "modes",
+      header = "Observing modes report."
+    )(Modes[IO](QueueEngine, PerSite.unfold(Workspace.Default.queueConfigFile)).pure[Opts])
 
-  // lazy val gn: Opts[Site.GN.type] = Opts.flag(
-  //   short = "n",
-  //   long  = "north",
-  //   help  = Site.GN.longName,
-  // ).as(Site.GN)
+  lazy val gn: Opts[Site.GN.type] = Opts.flag(
+    short = "n",
+    long  = "north",
+    help  = Site.GN.longName,
+  ).as(Site.GN)
 
-  // lazy val gs: Opts[Site.GS.type] = Opts.flag(
-  //   short = "s",
-  //   long  = "south",
-  //   help  = Site.GS.longName,
-  // ).as(Site.GS)
+  lazy val gs: Opts[Site.GS.type] = Opts.flag(
+    short = "s",
+    long  = "south",
+    help  = Site.GS.longName,
+  ).as(Site.GS)
 
   lazy val force: Opts[Boolean] =
     Opts.flag(
@@ -272,7 +278,7 @@ trait MainOpts { this: CommandIOApp =>
       help  = "OCS mode (read OCS proposals from local folders)."
     ).orFalse
 
-  // lazy val site = gn <+> gs
+  lazy val site = gn <+> gs
 
   // lazy val rollover: Command[Operation[IO]] =
   //   Command(
@@ -302,19 +308,19 @@ trait MainOpts { this: CommandIOApp =>
     Opts.argument[String]("proposal reference").mapValidated: s =>
       ProposalReference.fromString.getOption(s).toValidNel(s"Invalid proposal reference: $s")      
 
-  // implicit lazy val ArgumentAngle: Argument[Angle] =
-  //   new Argument[Angle] {
-  //     def defaultMetavar: String = "dd:mm:ss.xxx"
-  //     def read(string: String): ValidatedNel[String,Angle] =
-  //       Angle.fromStringDMS.getOption(string).toValidNel(s"Expected dd:mm:ss.xxx, found $string")
-  //   }
+  implicit lazy val ArgumentAngle: Argument[Angle] =
+    new Argument[Angle] {
+      def defaultMetavar: String = "dd:mm:ss.xxx"
+      def read(string: String): ValidatedNel[String,Angle] =
+        Angle.fromStringDMS.getOption(string).toValidNel(s"Expected dd:mm:ss.xxx, found $string")
+    }
 
-  // lazy val tolerance: Opts[Angle] =
-  //   Opts.option[Angle](
-  //     short = "t",
-  //     long = "tolerance",
-  //     help = "Angular separation of targets that might be the same. Default 00:00:10.00"
-  //   ).withDefault(Angle.fromDoubleArcseconds(10))
+  lazy val tolerance: Opts[Angle] =
+    Opts.option[Angle](
+      short = "t",
+      long = "tolerance",
+      help = "Angular separation of targets that might be the same. Default 00:00:10.00"
+    ).withDefault(Angle.fromDoubleArcseconds(10))
 
   implicit lazy val ArgumentNelLsField: Argument[NonEmptyList[Ls.Field]] =
     new Argument[NonEmptyList[Ls.Field]] {
@@ -328,7 +334,7 @@ trait MainOpts { this: CommandIOApp =>
       short = "s",
       long  = "sort",
       help  = s"Fields to sort by, comma-delimited. One or more of ${Ls.Field.all.map(_.name).mkString(",")}. Default is band,ra"
-    ) .withDefault(NonEmptyList.of(Ls.Field.partner, Ls.Field.rank))
+    ) .withDefault(NonEmptyList.of(Ls.Field.partner))
 
   // implicit lazy val ArgumentNelSummarizeField: Argument[NonEmptyList[Summarize.Field]] =
   //   new Argument[NonEmptyList[Summarize.Field]] {
@@ -386,11 +392,11 @@ trait MainOpts { this: CommandIOApp =>
   //     header = "Sends all emails in the emails/ folder."
   //   )(Opts.flag("dry-run", "Test, but don't actually send emails.", "n").orFalse.map(EmailSend[IO](_)))
 
-  // lazy val duplicates: Command[Operation[IO]] =
-  //   Command(
-  //     name   = "duplicates",
-  //     header = "Search for duplicate targets."
-  //   )((siteConfig, rolloverReport, tolerance).mapN((sc, rr, t) => Duplicates[IO](QueueEngine, sc, rr, t)))
+  lazy val duplicates: Command[Operation[IO]] =
+    Command(
+      name   = "duplicates",
+      header = "Search for duplicate targets."
+    )(tolerance.map(t => Duplicates[IO](t)))
 
   lazy val ops: Opts[Operation[IO]] =
     List(
@@ -402,16 +408,16 @@ trait MainOpts { this: CommandIOApp =>
       // rollover,
       queue,
       // summarize,
-      // duplicates,
+      duplicates,
       // export,
       // splits,
       // scheduling,
-      // blueprints,
-      // chartData,
+      modes,
+      chartData,
       staffEmailSpreadsheet,
       ngoSpreadsheet,
       // instrumentSpreadsheet,
-      // directorSpreadsheet,
+      directorSpreadsheet,
       // bulkEdits,
       // emailSend,
       // testExport,

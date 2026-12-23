@@ -55,15 +55,20 @@ object FetchPrograms:
         }
         scienceBand
       }
+      tacFeedback {
+        decision
+        ranking
+        timeAccountingCategory
+      }
       allGroupElements(includeDeleted: false) {
         group {
+          parentId
+          id
           constraints {
             ... on OrGroupConstraints {
               minimumRequired
             }
           }
-          parentId
-          id
         }
         observation {
           id

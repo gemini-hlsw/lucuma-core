@@ -4,16 +4,18 @@
 package client.graphql
 
 import cats.data.NonEmptyList
+import cats.syntax.all.*
 import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.ItacObservation
 import edu.gemini.tac.qengine.p1.ItacTarget
 import edu.gemini.tac.qengine.p1.Proposal
 import eu.timepit.refined.types.numeric.NonNegShort
-import eu.timepit.refined.types.numeric.PosDouble
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import eu.timepit.refined.types.numeric.PosLong
 import io.circe.Decoder
 import io.circe.DecodingFailure
 import io.circe.refined.*
+import lucuma.core.enums.AltairMode
 import lucuma.core.enums.ObservationWorkflowState
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.ProposalStatus
@@ -92,12 +94,14 @@ object FetchDecoder:
       id            <- hc.downFields("id").as[Observation.Id]
       mode          <- hc.downFields("configuration", "observingMode", "mode").as[ObservingModeType]
       constraintSet <- hc.downFields("configuration", "conditions").as[ConstraintSet]
+      altairMode    <- hc.downFields("configuration", "altairMode").as[Option[AltairMode]]
       time          <- hc.downFields("execution", "digest", "value", "fullTimeEstimate", "program", "microseconds")
                         .as[BigDecimal]
                         .map(ms => Some(TimeSpan.fromMicrosecondsBounded(ms)))
                         .orElse(Right(None))       
       state         <- hc.downFields("workflow", "value", "state").as[ObservationWorkflowState]
       target        <- hc.downFields("configuration", "target").as[ItacTarget]
+      tooActivation <- hc.downFields("schedulingConstraints", "tooActivation").as[TooActivation]
     yield (
       id,
       state match
@@ -107,7 +111,8 @@ object FetchDecoder:
               itacTarget    = target,
               constraintSet = constraintSet,
               time          = t,
-              lgs           = false, // TODO
+              tooActivation = tooActivation,
+              altairMode    = altairMode,
               mode          = mode,
             )
         case s @ (
@@ -142,7 +147,6 @@ object FetchDecoder:
     for 
       id              <- hc.downField("id").as[Group.Id]
       parentId        <- hc.downField("parentId").as[Option[Group.Id]]
-      // Only an OR group has a minimum; an AND group requires every element.
       minimumRequired <- hc.downFields("constraints", "minimumRequired").as[Option[NonNegShort]]
     yield GroupTree.Item.Node(id, parentId, minimumRequired)
 
@@ -153,6 +157,14 @@ object FetchDecoder:
   given Decoder[GroupTree[Observation.Id]] = hc =>
     hc.as[List[GroupTree.Item[Observation.Id]]]
       .map(GroupTree.unfold)      
+
+  given Decoder[Map[TimeAccountingCategory, PosBigDecimal]] =
+    val decodePair: Decoder[(TimeAccountingCategory, PosBigDecimal)] = hc =>
+      for
+        c <- hc.downField("timeAccountingCategory").as[TimeAccountingCategory]
+        r <- hc.downField("ranking").as[PosBigDecimal]
+      yield (c, r)
+    hc => hc.as(using Decoder.decodeOption(using Decoder.decodeList(using decodePair))).map(_.orEmpty.toMap)
 
   given Decoder[Either[String, (Proposal, GroupTree[Observation.Id])]] = hc =>
     for 
@@ -165,6 +177,7 @@ object FetchDecoder:
       cfpActive         <- hc.downFields("proposal", "call", "active").as[DateInterval]
       groupTree         <- hc.downField("allGroupElements").as[GroupTree[Observation.Id]]
       allocations       <- hc.downField("allocations").as[List[Allocation]]
+      rankings          <- hc.downField("tacFeedback").as[Map[TimeAccountingCategory, PosBigDecimal]]
     yield NonEmptyList.fromList(allocations)
       match
         case None => Left(s"${proposalReference.label}: submitted proposal has no allocations (yet), skipping")
@@ -176,9 +189,9 @@ object FetchDecoder:
             title          = name,
             allocations    = nel,
             scienceSubtype = scienceSubtype,
-            too            = maxTooActivation,
+            maxTooActivation            = maxTooActivation,
             cfpActive      = cfpActive,
-            ranking        = PosDouble.unsafeFrom(0.1) // TODO,
+            rankings       = rankings
           ),
           groupTree
         ))

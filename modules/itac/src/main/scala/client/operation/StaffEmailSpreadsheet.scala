@@ -206,7 +206,7 @@ object StaffEmailSpreadsheet {
           addCell(Instrument, insts.mkString(", "))
 
           addCell(ToO, 
-            p.too match
+            p.maxTooActivation match
               case TooActivation.None         => ""
               case TooActivation.Rapid        => "R"
               case TooActivation.Interrupting => "I"

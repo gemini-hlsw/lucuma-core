@@ -15,7 +15,7 @@ class RestrictionConfigTest extends FunSuite {
       (_, obs, _) => obs.constraintSet.waterVapor <= WaterVapor.Dry
     }
     val timeBin = TimeRestriction("LGS", TimeSpan.fromHoursBounded(10)) {
-      (_, obs, _) => obs.lgs
+      (_, obs, _) => obs.altairMode.isDefined
     }
 
     val conf = new RestrictionConfig(List(percentBin), List(timeBin))

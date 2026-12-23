@@ -83,7 +83,7 @@ class QueueEngineSuite extends CatsEffectSuite:
 
             println()
             q.toList.foreach: ps =>
-              println(s"  ${ps.reference} ${ps.parentProposal.reference} rank ${ps.parentProposal.ranking}")
+              println(s"  ${ps.reference} ${ps.parentProposal.reference} rank ${ps.ranking}")
 
         println()
         // log.toDetailList.foreach: e =>

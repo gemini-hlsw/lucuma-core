@@ -77,8 +77,8 @@ object Queue {
             //   println(f"   $cat - ${pq.queueTime(cat).toHours}%3.2f")
             // println()
 
-            queueCalc.queues(site)(qb).toList.sortBy(s => (s.parentProposal.ranking.value, s.parentProposal.piName.reverse, s.parentProposal.programReference)).foreach: p =>
-              println(f"${p.parentProposal.ranking}%5.1f ${p.reference}%-30s ${p.parentProposal.piName}%-20s ${p.allocation.duration.toHours}%4.1f of ${p.observations.foldMap(_.time).toHours}%4.1f h (${p.allocation.category}) ${p.parentProposal.programReference.label}")
+            queueCalc.queues(site)(qb).toList.sortBy(s => (s.ranking.value, s.parentProposal.piName.reverse, s.parentProposal.programReference)).foreach: p =>
+              println(f"${p.ranking}%5.1f ${p.reference}%-30s ${p.parentProposal.piName}%-20s ${p.allocation.duration.toHours}%4.1f of ${p.observations.foldMap(_.time).toHours}%4.1f h (${p.allocation.category}) ${p.parentProposal.programReference.label}")
 
             // result.entries(qb).sortBy(_.proposals.head.ntac.ranking.num.orEmpty).foreach { case QueueResult.Entry(ps, pid) =>
             //   val ss = ps.map { p =>
@@ -130,21 +130,21 @@ object Queue {
 
           Enumerated[ScienceBand].all.foreach { qb =>
             println(s"${Colors.BOLD}The following proposals were rejected for time in $qb.${Colors.RESET}")
-            pids.toList.flatMap(pid => ps.find(_.reference === pid.parentReference)).sortBy(_.ranking.value).distinct.foreach { p =>
+            pids.toList.flatMap(pid => ps.find(_.reference === pid.parentReference)).sortBy(_.reference).distinct.foreach { p =>
               Enumerated[TimeAccountingCategory].all.foreach: cat =>
                 val shard = p.shardFor(site, cat, qb)
                 if shard.allocation.duration.nonZero then
                   val sid = shard.reference
                   queueCalc.proposalLog.get(sid, qb) foreach {
                     case m: AcceptMessage => () // do nothing
-                    case m: RejectTimeAccountingCategoryOverAllocation => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Category Full"}%-20s ${m.detail}")
-                    case m: RejectCategoryOverAllocation               => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Category overallocated:"}%-20s ${m.detail}")
-                    case m: RejectTarget                               => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${m.raDecType.toString + " bin full:"}%-20s ${m.detail}}")
-                    case m: RejectConditions                           => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Conditions bin full:"}%-20s ${m.detail}}")
-                    case m: RejectOverAllocation                       => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Overallocation"}%-20s ${m.detail}")
-                    case m: RemovedRejectMessage                       => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Removed"}%-20s ${m.detail}")
-                    case m: RejectPartial                              => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Partial"}%-20s ${m.detail}")
-                    case lm                                            => println(f"${p.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Miscellaneous"}%-20s ${lm.getClass().getSimpleName()}")
+                    case m: RejectTimeAccountingCategoryOverAllocation => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Category Full"}%-20s ${m.detail}")
+                    case m: RejectCategoryOverAllocation               => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Category overallocated:"}%-20s ${m.detail}")
+                    case m: RejectTarget                               => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${m.raDecType.toString + " bin full:"}%-20s ${m.detail}}")
+                    case m: RejectConditions                           => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Conditions bin full:"}%-20s ${m.detail}}")
+                    case m: RejectOverAllocation                       => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Overallocation"}%-20s ${m.detail}")
+                    case m: RemovedRejectMessage                       => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Removed"}%-20s ${m.detail}")
+                    case m: RejectPartial                              => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Partial"}%-20s ${m.detail}")
+                    case lm                                            => println(f"${shard.ranking.value}%5.1f ${sid}%-20s ${p.piName}%-15s ${"Miscellaneous"}%-20s ${lm.getClass().getSimpleName()}")
                   }
             }
             println()

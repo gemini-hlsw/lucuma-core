@@ -13,7 +13,7 @@ import edu.gemini.tac.qengine.p1.GroupTree
 import edu.gemini.tac.qengine.p1.ItacObservation
 import edu.gemini.tac.qengine.p1.ItacTarget
 import edu.gemini.tac.qengine.p1.Proposal
-import eu.timepit.refined.types.numeric.PosDouble
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import lucuma.core.enums.ObservingModeType
 import lucuma.core.enums.ScienceBand
 import lucuma.core.enums.SkyBackground
@@ -85,12 +85,12 @@ object ProposalXml2:
         catch
           case _: NumberFormatException => raise(s"can't parse recommend: ${root \ "proposalClass"}")
 
-      def ranking: F[PosDouble] =
+      def ranking: F[PosBigDecimal] =
         try
           (root \ "proposalClass" \\ "accept" \ "ranking").text match
-            case "" => PosDouble.MaxValue.pure
+            case "" => PosBigDecimal.unsafeFrom(99).pure
             case s  => 
-              PosDouble.from(s.toDouble) match
+              PosBigDecimal.from(s.toDouble) match
                 case Left(e)   => raise(s"can't parse ranking: s ($e)}")
                 case Right(n) => n.pure              
         catch
@@ -245,8 +245,9 @@ object ProposalXml2:
                 itacTarget,
                 constraintSet,
                 hours, // TODO
-                false, // TODO
-                observingMode
+                TooActivation.None, // TODO
+                observingMode,
+                None, // TODO
               )              
 
       def queue: F[ProposalType] =
@@ -312,9 +313,9 @@ object ProposalXml2:
             title       = title,
             allocations = NonEmptyList.one(allocation),
             scienceSubtype  = proposalType.scienceSubtype,
-            too = ProposalType.TooActivation.getOption(proposalType).getOrElse(TooActivation.None),
+            maxTooActivation = ProposalType.TooActivation.getOption(proposalType).getOrElse(TooActivation.None),
             groupTree   = groupTree,
             cfpActive   = DateInterval.between(semester.start.localDate, semester.end.localDate),
-            ranking     = ranking
+            rankings    = Map.empty[TimeAccountingCategory, PosBigDecimal].withDefaultValue(ranking)
           )
 

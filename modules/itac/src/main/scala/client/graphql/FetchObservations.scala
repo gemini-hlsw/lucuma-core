@@ -64,6 +64,9 @@ object FetchObservations:
           state
         }
       }
+      schedulingConstraints {
+        tooActivation
+      }
     }
   }
 }

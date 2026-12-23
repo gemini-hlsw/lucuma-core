@@ -5,6 +5,7 @@ package edu.gemini.tac.qengine.p1
 
 import cats.kernel.Order
 import cats.syntax.all.*
+import eu.timepit.refined.types.numeric.PosBigDecimal
 import lucuma.core.data.Metadata
 import lucuma.core.enums.ScienceBand
 import lucuma.core.enums.Site
@@ -27,6 +28,9 @@ class ProposalShard(
 
   export parentProposal.tpe
 
+  def ranking: PosBigDecimal =
+    parentProposal.rankings.getOrElse(allocation.category, PosBigDecimal.unsafeFrom(99))
+
   val reference: ProposalShard.Reference =
     ProposalShard.Reference(
       parentProposal.reference,
@@ -35,8 +39,8 @@ class ProposalShard(
       site
     )
 
-  def too: TooActivation =
-    parentProposal.too
+  def maxTooActivation: TooActivation =
+    parentProposal.maxTooActivation
 
   /** 
    * Empty if the allocation is empty, otherwise all observations observable at `site`, scaled to
