@@ -126,8 +126,10 @@ object time:
     /**
      * The site's time zone abbreviation at an instant: HST for Gemini North,
      * which has no daylight saving time, and CLT or CLST for Gemini South.
-     * They are spelled out because the zone names available to Scala.js
-     * aren't reliable.
+     * They are spelled out because zone names aren't available on Scala.js
+     * (the "z" pattern prints "null" there), and on the JVM they depend on
+     * the locale: an en_US JVM gives "GMT-04:00" for Gemini South.  Only the
+     * zone rules, which decide between CLT and CLST, are used.
      */
     def zoneAbbreviation(site: Site, instant: Instant): String =
       site match
