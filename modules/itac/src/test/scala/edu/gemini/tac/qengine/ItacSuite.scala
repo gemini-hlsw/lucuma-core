@@ -8,6 +8,7 @@ import lucuma.core.math.Coordinates
 import lucuma.core.math.Declination
 import lucuma.core.math.HourAngle
 import lucuma.core.math.RightAscension
+import lucuma.core.syntax.ids.*
 import munit.FunSuite
 
 class ItacSuite extends FunSuite:
@@ -19,6 +20,6 @@ class ItacSuite extends FunSuite:
           RightAscension(HourAngle.fromDoubleDegrees(ra)), 
           Declination.fromDoubleDegrees(dec).get
         ), 
-        lucuma.core.model.Target.Id.fromLong(1).get
+        1L.targetId
       )
 

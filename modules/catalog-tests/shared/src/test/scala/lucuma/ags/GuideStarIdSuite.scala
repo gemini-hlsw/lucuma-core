@@ -6,12 +6,12 @@ package lucuma.ags
 import cats.Order
 import cats.kernel.laws.discipline.OrderTests
 import lucuma.ags.arb.ArbGuideStarId.given
-import lucuma.core.model.Target
+import lucuma.core.syntax.ids.*
 import org.scalacheck.Prop.forAll
 
 class GuideStarIdSuite extends munit.DisciplineSuite:
-  private val T1: GuideStarId   = GuideStarId.ObservationTarget(Target.Id.fromLong(1L))
-  private val T2: GuideStarId   = GuideStarId.ObservationTarget(Target.Id.fromLong(2L))
+  private val T1: GuideStarId   = GuideStarId.ObservationTarget(Some(1L.targetId))
+  private val T2: GuideStarId   = GuideStarId.ObservationTarget(Some(2L.targetId))
   private val NoId: GuideStarId = GuideStarId.ObservationTarget(None)
   private val G1: GuideStarId   = GuideStarId.GaiaDr3(1L)
   private val G2: GuideStarId   = GuideStarId.GaiaDr3(2L)
@@ -56,7 +56,7 @@ class GuideStarIdSuite extends munit.DisciplineSuite:
       assertEquals(selection.selects(candidate), expected, s"$selection selects $candidate")
 
   test("observationTargetId and isObservationTarget"):
-    assertEquals(T1.observationTargetId, Target.Id.fromLong(1L))
+    assertEquals(T1.observationTargetId, Some(1L.targetId))
     assertEquals(NoId.observationTargetId, None)
     assertEquals(G1.observationTargetId, None)
     assertEquals(List(T1, NoId, G1).map(_.isObservationTarget), List(true, true, false))

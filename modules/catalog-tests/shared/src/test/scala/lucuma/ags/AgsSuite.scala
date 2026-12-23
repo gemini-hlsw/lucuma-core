@@ -27,8 +27,8 @@ import lucuma.core.model.ConstraintSet
 import lucuma.core.model.ElevationRange
 import lucuma.core.model.ImageQuality
 import lucuma.core.model.SiderealTracking
-import lucuma.core.model.Target
 import lucuma.core.model.sequence.flamingos2.Flamingos2FpuMask
+import lucuma.core.syntax.ids.*
 import lucuma.core.util.Enumerated
 
 import scala.collection.immutable.SortedMap
@@ -670,7 +670,7 @@ class AgsSuite extends munit.FunSuite {
     val onAxis: SiderealTracking                       = SiderealTracking.const(Coordinates.Zero)
 
     val observationTargetId: GuideStarId      =
-      GuideStarId.ObservationTarget(Target.Id.fromLong(1L))
+      GuideStarId.ObservationTarget(1L.targetId.some)
     val observationTarget: GuideStarCandidate =
       GuideStarCandidate(observationTargetId, onAxis, brightnesses)
     val gaiaStar: GuideStarCandidate          =
