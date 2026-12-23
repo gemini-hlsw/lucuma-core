@@ -64,9 +64,10 @@ object ProgramReference {
 
   /**
    * Library description type, which constrains the allowable characters in the
-   * String.
+   * String.  Hyphenated parts must start with a letter so that a trailing
+   * observation index remains unambiguous.
    */
-  type Description = String Refined MatchesRegex["""^[A-Z0-9]+"""]
+  type Description = String Refined MatchesRegex["""^[A-Z0-9]+(-[A-Z][A-Z0-9]*)*"""]
   object Description extends RefinedTypeOps[Description, String]
 
   case class Calibration(semester: Semester, instrument: Instrument, index: PosInt) extends SemesterlyInstrumentProgramReference {
@@ -237,9 +238,12 @@ object ProgramReference {
     import parser.ReferenceParsers.*
     import Semester.parse.semester
 
-    val description: Parser[Description] =
-      charsWhile { c => (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') }
+    val description: Parser[Description] = {
+      def alnum(c: Char): Boolean = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+      (charsWhile(alnum) ~ (dash ~ charIn('A' to 'Z') ~ charsWhile0(alnum)).backtrack.rep0)
+        .string
         .mapFilter(s => Description.from(s).toOption)
+    }
 
     def semesterInstrumentIndex[A](abbr: String)(f: (Semester, Instrument, PosInt) => A): Parser[A] =
       (semester.surroundedBy(dash).between(G, string(abbr)) ~ instrumentByReferenceName.surroundedBy(dash) ~ index)
