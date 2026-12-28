@@ -13,8 +13,10 @@ import cats.syntax.eq.*
 import cats.syntax.flatMap.*
 import cats.syntax.functor.*
 import cats.syntax.option.*
+import cats.syntax.traverse.*
 import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.geom.OffsetGenerator as OffsetGeneratorImpl
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -26,6 +28,9 @@ import monocle.macros.GenPrism
 
 import scala.math.Pi
 import scala.math.ceil
+import scala.math.cos
+import scala.math.hypot
+import scala.math.sin
 import scala.math.sqrt
 
 sealed trait OffsetGenerator {
@@ -36,9 +41,16 @@ object OffsetGenerator {
 
   /**
    * Generates a random pattern of offsets.
-   * Creates a grid and randomly places points near each grid element.
+   * Square: creates a grid of side `size` and randomly places points near each
+   * grid element, in shuffled order.
+   * Circle: jitters a Fermat spiral of diameter `size`, ordered so that the
+   * first few offsets already cover the circle.
    */
-  case class Random(size: Angle, center: Offset = Offset.Zero) extends OffsetGenerator derives Eq {
+  case class Random(
+    size:   Angle,
+    center: Offset = Offset.Zero,
+    shape:  RandomOffsetShape = RandomOffsetShape.Square
+  ) extends OffsetGenerator derives Eq {
     /**
      * Generates a grid pattern of offsets.
      */
@@ -59,7 +71,40 @@ object OffsetGenerator {
       NonEmptyList.fromListUnsafe(offsets.toList)
     }
 
-    def generate[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] = {
+    def generate[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] =
+      shape match
+        case RandomOffsetShape.Square => square(count)
+        case RandomOffsetShape.Circle => circle(count)
+
+    private def circle[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] = {
+      val n         = count.value
+      val radius    = Angle.signedDecimalArcseconds.get(size).toDouble.abs / 2.0
+      val a         = radius / sqrt(n.toDouble)
+      // 0.4 of the spacing: each spiral point covers an area of πa²
+      val maxJitter = 0.4 * a * sqrt(Pi)
+      val θ         = 137.50776.toRadians // golden angle
+
+      for
+        φ       <- R.nextDouble.map(_ * 2.0 * Pi)
+        jitters <- List.fill(n)(R.nextDouble.flatMap(x => R.nextDouble.map(y => (x, y)))).sequence
+      yield
+        val points =
+          jitters.zipWithIndex.toVector.map:
+            case ((jp, jq), i) =>
+              val r0      = a * sqrt(i.toDouble)
+              val p       = r0 * cos(i * θ + φ) + (2.0 * jp - 1.0) * maxJitter
+              val q       = r0 * sin(i * θ + φ) + (2.0 * jq - 1.0) * maxJitter
+              val r       = hypot(p, q)
+              val reflect = if r > radius then (2.0 * radius - r) / r else 1.0
+              (p * reflect, q * reflect)
+
+        NonEmptyList.fromListUnsafe:
+          OffsetGeneratorImpl.greedyMeanDistanceOrder(points).map: i =>
+            val (p, q) = points(i)
+            center + Offset(Angle.fromDoubleArcseconds(p).p, Angle.fromDoubleArcseconds(q).q)
+    }
+
+    private def square[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] = {
       val n           = PosInt.unsafeFrom(ceil(sqrt(count.value.toDouble)).toInt)
       val d           = size * (1.0 / n.value.toDouble)
       val jitterScale = d * 0.5
@@ -80,8 +125,9 @@ object OffsetGenerator {
   }
 
   object Random {
-    val size: Lens[Random, Angle]     = GenLens[Random](_.size)
-    val center: Lens[Random, Offset]   = GenLens[Random](_.center)
+    val size: Lens[Random, Angle]              = GenLens[Random](_.size)
+    val center: Lens[Random, Offset]           = GenLens[Random](_.center)
+    val shape: Lens[Random, RandomOffsetShape] = GenLens[Random](_.shape)
   }
 
   /**
@@ -207,6 +253,41 @@ object OffsetGenerator {
     val stepQ: Lens[FixedGrid, Angle]          = GenLens[FixedGrid](_.stepQ)
     val center: Lens[FixedGrid, Offset]        = GenLens[FixedGrid](_.center)
 
+  /**
+   * Orders points so that the first few already cover the pattern evenly.
+   * Starts with the first point, then repeatedly takes the point that leaves
+   * the others, on average, closest to a point already taken. Returns indices.
+   */
+  private[geom] def greedyMeanDistanceOrder(points: IndexedSeq[(Double, Double)]): List[Int] =
+    val n = points.length
+    if n == 0 then Nil
+    else
+      // shortcut: O(n³), fine for hundreds of points, use farthest-point order beyond that
+      val dist  = Array.tabulate(n, n): (i, j) =>
+        hypot(points(i)._1 - points(j)._1, points(i)._2 - points(j)._2)
+      val near  = dist(0).clone()
+      val taken = new Array[Boolean](n)
+      val order = List.newBuilder[Int]
+      taken(0) = true
+      order += 0
+      for _ <- 1 until n do
+        val totals = Array.tabulate(n): c =>
+          if taken(c) then Double.PositiveInfinity
+          else
+            var sum = 0.0
+            var j   = 0
+            while j < n do
+              sum += near(j) min dist(c)(j)
+              j += 1
+            sum
+        val best   = totals.min
+        // rounding in the sums must not decide ties
+        val i      = totals.indexWhere(_ <= best + 1e-9 * best.abs)
+        taken(i) = true
+        order += i
+        for j <- 0 until n do near(j) = near(j) min dist(i)(j)
+      order.result()
+
   val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
   val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
   val uniform: Prism[OffsetGenerator, Uniform]     = GenPrism[OffsetGenerator, Uniform]
@@ -217,12 +298,12 @@ object OffsetGenerator {
 
   val size: Optional[OffsetGenerator, Angle] =
     Optional.apply[OffsetGenerator, Angle] {
-      case Random(s, _) => s.some
+      case r: Random    => r.size.some
       case Spiral(s, _) => s.some
       case _            => none
     } { s => o =>
       o match
-        case Random(_, c) => Random(s, c)
+        case r: Random    => r.copy(size = s)
         case Spiral(_, c) => Spiral(s, c)
         case i            => i
     }
@@ -235,7 +316,7 @@ object OffsetGenerator {
       case _                     => none
     } { c => o =>
       o match
-        case Random(s, _)              => Random(s, c)
+        case r: Random                 => r.copy(center = c)
         case Spiral(s, _)              => Spiral(s, c)
         case g @ FixedGrid(_, _, _, _) => g.copy(center = c)
         case i                         => i
@@ -244,7 +325,7 @@ object OffsetGenerator {
   given Eq[OffsetGenerator] with
     def eqv(x: OffsetGenerator, y: OffsetGenerator): Boolean =
       (x, y) match
-        case (a @ Random(_, _),  b @ Random(_, _))  => a === b
+        case (a: Random, b: Random)                 => a === b
         case (a @ Spiral(_, _),  b @ Spiral(_, _))  => a === b
         case (a @ Uniform(_, _), b @ Uniform(_, _)) => a === b
         case (a: FixedGrid, b: FixedGrid)           => a === b
