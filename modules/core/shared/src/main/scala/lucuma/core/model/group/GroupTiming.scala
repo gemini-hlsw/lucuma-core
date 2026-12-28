@@ -15,10 +15,11 @@ import monocle.macros.GenPrism
 /**
  * How an AND group times its observations relative to one another.
  *
- * An observation starts with its first execution event other than a slew, so
- * its start includes its acquisition.  (A visitor instrument records nothing
- * but slews, so there it starts with the first of them.)  It completes with
- * its last event, or, for a visitor instrument, where its time charge ends.
+ * An observation starts with its science: the first event of the first step of
+ * its science sequence, whatever kind of step that is.  Its slew and
+ * acquisition come before its start.  (A visitor instrument records nothing but
+ * slews, so there it starts with the first of them.)  It completes with its
+ * last event, or, for a visitor instrument, where its time charge ends.
  *
  * A group with a cadence, consecutive timing or a night limit must have all of
  * its observations at one site.
@@ -77,6 +78,10 @@ object GroupTiming:
    * before it completes, with nothing in between, and all of them complete on
    * one observing night.  It has no night limit of its own, since it always
    * means one night.
+   *
+   * The gap before an observation runs until it starts, so it includes the
+   * observation's setup, and the longest gap allowed depends on the setup's
+   * estimated time.
    *
    * A sequence broken by another observation, or by too long a gap, makes the
    * group unschedulable until it is waived only when `strict` is set.
