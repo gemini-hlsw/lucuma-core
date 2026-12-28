@@ -8,6 +8,7 @@ import cats.Order
 import cats.data.NonEmptyList
 import cats.data.NonEmptyMap
 import cats.derived.*
+import cats.syntax.eq.*
 import cats.syntax.option.*
 import lucuma.core.enums.AltairMode
 import lucuma.core.enums.Flamingos2LyotWheel
@@ -15,6 +16,7 @@ import lucuma.core.enums.GmosFpuType
 import lucuma.core.enums.GmosNorthFpu
 import lucuma.core.enums.GmosSouthFpu
 import lucuma.core.enums.GnirsCamera
+import lucuma.core.enums.GnirsFieldShape
 import lucuma.core.enums.GnirsFilter
 import lucuma.core.enums.GnirsFpuIfu
 import lucuma.core.enums.GnirsFpuSlit
@@ -29,7 +31,6 @@ import lucuma.core.geom.BoundingOffsets
 import lucuma.core.geom.Shape
 import lucuma.core.geom.ShapeExpression
 import lucuma.core.geom.ShapeInterpreter
-import lucuma.core.geom.gnirs
 import lucuma.core.geom.offsets.OffsetPosition
 import lucuma.core.geom.syntax.all.*
 import lucuma.core.geom.visitors.visitorScienceArea
@@ -764,7 +765,7 @@ object AgsParams:
     // so a mixed set uses a keyhole filter when one is present.
     def representativeFilter(filters: NonEmptyList[GnirsFilter]): GnirsFilter =
       filters
-        .find(f => !gnirs.scienceArea.isRoundImagingFilter(f))
+        .find(_.fieldShape === GnirsFieldShape.Keyhole)
         .getOrElse(filters.head)
 
     val GnirsScienceDiameter = 20.arcseconds

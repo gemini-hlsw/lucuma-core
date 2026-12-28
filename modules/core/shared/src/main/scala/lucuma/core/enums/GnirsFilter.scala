@@ -55,6 +55,16 @@ enum GnirsFilter(
   case J extends              GnirsFilter("J",              "J",         "J: 1.25µm",           1_250_000.pm.some, none,                                (1_170_000, 1_340_000).pmRange.some, FilterType.BroadBand)     // Imaging bandpass: 1.17-1.34µm (Δλ = 170nm)
   case K extends              GnirsFilter("K",              "K",         "K: 2.20µm",           2_200_000.pm.some, none,                                (2_030_000, 2_370_000).pmRange.some, FilterType.BroadBand)     // Imaging bandpass: 2.03-2.37µm (Δλ = 340nm)
 
+  /**
+   * Y-MK, J-MK and K-MK see the smaller circular field; every other imaging filter
+   * (order-blocking, narrow-band, H-MK) sees the full keyhole.
+   * Only meaningful for filters used in imaging.
+   */
+  def fieldShape: GnirsFieldShape =
+    this match
+      case Y | J | K => GnirsFieldShape.Circular
+      case _         => GnirsFieldShape.Keyhole
+
   def centralWavelength: Wavelength =
     // The only case the filter optimalWavelength is none is for XD, where we fix to 1.65um.
     optimalWavelength.getOrElse(Wavelength.unsafeFromIntPicometers(1_650_000))
@@ -137,6 +147,6 @@ object GnirsFilter:
       case Y | J | K => s"${f.shortName} (phot)"
       case _ => f.shortName
 
-  // Andy has requested that the display names be unambiguous. However, shortName is used for parsing the 
+  // Andy has requested that the display names be unambiguous. However, shortName is used for parsing the
   // phase 0 tables in explore, so we don't want to change those.
   given Display[GnirsFilter] = Display.by(toShortDisplayName, _.longName)

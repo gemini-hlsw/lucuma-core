@@ -37,6 +37,10 @@ class EnumeratedSuite extends DisciplineSuite {
   checkEnumLaws[TelescopeConfigGeneratorType]
   checkEnumLaws[FixedGridShape]
 
+  checkEnumLaws[GnirsFieldShape]
+  checkEnumLaws[GnirsImagingOffsetPreset]
+  checkEnumLaws[Flamingos2ImagingOffsetPreset]
+
   // Derivation
   checkEnumLaws[Theme]
 
