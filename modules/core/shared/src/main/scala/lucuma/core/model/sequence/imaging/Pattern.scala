@@ -39,12 +39,15 @@ enum PatternGenerator derives Eq:
  *                     object and unguided on the sky
  * @param count        how many positions to take; when empty, as many as the
  *                     filter's exposures need
+ * @param exposuresPerOffset exposures at each position; when empty, the
+ *                     observation's on the object and one on the sky
  */
 case class Segment(
-  generatorIdx: Int,
-  purpose:      OffsetPurpose,
-  guiding:      Option[StepGuideState],
-  count:        Option[PosInt]
+  generatorIdx:       Int,
+  purpose:            OffsetPurpose,
+  guiding:            Option[StepGuideState],
+  count:              Option[PosInt],
+  exposuresPerOffset: Option[PosInt] = none
 ) derives Eq:
 
   def isObject: Boolean = purpose === OffsetPurpose.Object
@@ -119,7 +122,8 @@ object Pattern:
    * @param generator the generator at an index of the pattern's list
    */
   def skyBracket[G: Eq](generator: Int => G, segments: NonEmptyList[Segment]): Option[NonNegInt] =
-    def default(s: Segment): Boolean     = s.guiding.forall(_ === s.copy(guiding = none).guideState)
+    def default(s: Segment): Boolean     =
+      s.guiding.forall(_ === s.copy(guiding = none).guideState) && s.exposuresPerOffset.isEmpty
     def all(s: Segment): Boolean         = s.isObject && s.isAll && s.generatorIdx === 0 && default(s)
     def sky(s: Segment, g: Int): Boolean = s.isSky && s.generatorIdx === g && default(s)
 
