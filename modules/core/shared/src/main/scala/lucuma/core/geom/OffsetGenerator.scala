@@ -98,10 +98,15 @@ object OffsetGenerator {
               val reflect = if r > radius then (2.0 * radius - r) / r else 1.0
               (p * reflect, q * reflect)
 
+        val offsets = points.map: (p, q) =>
+          Offset(Angle.fromDoubleArcseconds(p).p, Angle.fromDoubleArcseconds(q).q)
+        // ordered on whole microarcseconds so that the JVM and JS agree
+        val µas     = offsets.map: o =>
+          val (p, q) = Offset.signedMicroarcseconds.get(o)
+          (p.toDouble, q.toDouble)
+
         NonEmptyList.fromListUnsafe:
-          OffsetGeneratorImpl.greedyMeanDistanceOrder(points).map: i =>
-            val (p, q) = points(i)
-            center + Offset(Angle.fromDoubleArcseconds(p).p, Angle.fromDoubleArcseconds(q).q)
+          OffsetGeneratorImpl.greedyMeanDistanceOrder(µas).map(i => center + offsets(i))
     }
 
     private def square[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] = {
@@ -257,14 +262,21 @@ object OffsetGenerator {
    * Orders points so that the first few already cover the pattern evenly.
    * Starts with the first point, then repeatedly takes the point that leaves
    * the others, on average, closest to a point already taken. Returns indices.
+   * That is O(n³), so past `GreedyOrderLimit` points it takes instead the point
+   * farthest from those already taken, which is O(n²).
    */
   private[geom] def greedyMeanDistanceOrder(points: IndexedSeq[(Double, Double)]): List[Int] =
     val n = points.length
+    // sqrt and not hypot: it is correctly rounded on both the JVM and JS
+    def distance(i: Int, j: Int): Double =
+      val dp = points(i)._1 - points(j)._1
+      val dq = points(i)._2 - points(j)._2
+      sqrt(dp * dp + dq * dq)
+
     if n == 0 then Nil
+    else if n > GreedyOrderLimit then farthestPointOrder(n, distance)
     else
-      // shortcut: O(n³), fine for hundreds of points, use farthest-point order beyond that
-      val dist  = Array.tabulate(n, n): (i, j) =>
-        hypot(points(i)._1 - points(j)._1, points(i)._2 - points(j)._2)
+      val dist  = Array.tabulate(n, n)(distance)
       val near  = dist(0).clone()
       val taken = new Array[Boolean](n)
       val order = List.newBuilder[Int]
@@ -287,6 +299,29 @@ object OffsetGenerator {
         order += i
         for j <- 0 until n do near(j) = near(j) min dist(i)(j)
       order.result()
+
+  private[geom] val GreedyOrderLimit: Int = 500
+
+  // Ties go to the lowest index.
+  private def farthestPointOrder(n: Int, distance: (Int, Int) => Double): List[Int] =
+    val near  = Array.tabulate(n)(distance(0, _))
+    val taken = new Array[Boolean](n)
+    val order = List.newBuilder[Int]
+    taken(0) = true
+    order += 0
+    for _ <- 1 until n do
+      var i = -1
+      var j = 0
+      while j < n do
+        if !taken(j) && (i < 0 || near(j) > near(i)) then i = j
+        j += 1
+      taken(i) = true
+      order += i
+      j = 0
+      while j < n do
+        near(j) = near(j) min distance(i, j)
+        j += 1
+    order.result()
 
   val random: Prism[OffsetGenerator, Random]       = GenPrism[OffsetGenerator, Random]
   val spiral: Prism[OffsetGenerator, Spiral]       = GenPrism[OffsetGenerator, Spiral]
