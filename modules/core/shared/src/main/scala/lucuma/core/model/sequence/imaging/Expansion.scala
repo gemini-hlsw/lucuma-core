@@ -72,12 +72,11 @@ object Expansion:
 
   // One filter's cycles, each with the draws of its segments in order.
   private def cycles[A](in: Input[A], filter: A, required: Int): List[List[Draw[A]]] = {
-    val e = in.exposuresPerOffset.value
-
     def segmentCounts(remaining: Int): List[(Segment, List[Int])] =
       in.pattern.segments.toList
         .mapAccumulate(remaining): (rem, s) =>
-          if s.isSky then (rem, (s, List.fill(s.count.fold(0)(_.value))(1)))
+          val e = s.exposuresPerOffset.fold(if s.isSky then 1 else in.exposuresPerOffset.value)(_.value)
+          if s.isSky then (rem, (s, List.fill(s.count.fold(0)(_.value))(e)))
           else
             val sizes = s.count match
               case None    => stopSizes(rem, e, in.roundUp)

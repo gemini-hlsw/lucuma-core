@@ -49,7 +49,7 @@ What says where the telescope positions of an imaging observation are: nowhere b
 _Avoid_: generator (alone: sequence generators and calibration generation use the word too), offsets (alone: the positions, not what produces them), object generator, sky generator (a generator has no purpose of its own).
 
 **Offset Segment**:
-A number of positions taken from one Offset Generator, either as object or as sky, guided or not. By default the object is guided and the sky is not. Not the GNIRS contiguous segment of science at one central wavelength.
+A number of positions taken from one Offset Generator, either as object or as sky, guided or not. By default the object is guided and the sky is not. It may set its own exposures per offset; otherwise the object takes the observation's and the sky takes one. Not the GNIRS contiguous segment of science at one central wavelength.
 _Avoid_: segment (alone), sky count (the earlier, narrower field), step.
 
 **All Segment**:

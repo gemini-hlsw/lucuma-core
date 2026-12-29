@@ -222,8 +222,22 @@ class ExpansionSuite extends FunSuite:
     val pat = pattern(random())(all(0))
     assertEquals(run(pat, List("J" -> 7), e = 3, roundUp = false).map(_.exposures), List(3, 3, 1))
     assertEquals(run(pat, List("J" -> 7), e = 3).map(_.exposures), List(3, 3, 3))
-    // sky positions always get one exposure
+    // sky positions get one exposure unless the segment says otherwise
     assertEquals(counts(run(objectThenSky, List("J" -> 12), e = 3)), (15, 5))
+
+  test("exposures per offset of a segment"):
+    val gs  = List(grid(FixedGridShape.TwoByTwoCenter), grid(FixedGridShape.TwoByTwoCenter, at(300)))
+    val pat = pattern(gs*)(seg(0, Object, 5), seg(1, Sky, 2).copy(exposuresPerOffset = p(3).some))
+    val sky = run(pat, List("J" -> 15), e = 3).filter(_.telescopeConfig.purpose === Sky)
+    assertEquals(sky.map(_.exposures), List(3, 3))
+    assertEquals(sky.map(_.telescopeConfig.offset).distinct.size, 2)
+    // on the object it replaces the observation's
+    val obj = pattern(gs*)(seg(0, Object, 2).copy(exposuresPerOffset = p(2).some), seg(1, Sky, 1))
+    assertEquals(run(obj, List("J" -> 4), e = 5).map(_.exposures), List(2, 2, 1))
+    val bracket = (b: Option[PosInt]) =>
+      Pattern.skyBracket(_ => 0, NonEmptyList.of(seg(1, Sky, 2).copy(exposuresPerOffset = b), all(0), seg(2, Sky, 2)))
+    assertEquals(bracket(none).map(_.value), 2.some)
+    assertEquals(bracket(p(2).some), none)
 
   test("no generator: object at the base position, no sky"):
     val stops = run(pattern(NoOffsets, NoOffsets)(seg(1, Sky, 2), all(0), seg(1, Sky, 2)), List("J" -> 3))
