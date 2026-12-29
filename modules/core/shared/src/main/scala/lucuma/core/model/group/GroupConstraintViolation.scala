@@ -51,10 +51,11 @@ object GroupConstraintViolation:
     case MaximumInterval(after: Either[Group.Id, Observation.Id])
 
     /**
-     * A consecutive group's sequence was broken after `after` completed:
-     * another observation came before the next element, or the next element
-     * started too long after it, or hasn't started and too long has passed.
-     * It is one violation however many of these happened.
+     * A consecutive group's sequence was broken in or after `after`: another
+     * observation took the telescope before the group was done, or the next
+     * observation started too long after `after` completed, or hasn't started
+     * and too long has passed.  It is one violation however many of these
+     * happened.
      */
     case Consecutive(after: Either[Group.Id, Observation.Id])
 
