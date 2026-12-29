@@ -298,14 +298,14 @@ object OffsetGenerator {
 
   val size: Optional[OffsetGenerator, Angle] =
     Optional.apply[OffsetGenerator, Angle] {
-      case r: Random    => r.size.some
-      case Spiral(s, _) => s.some
-      case _            => none
+      case Random(s, _, _) => s.some
+      case Spiral(s, _)    => s.some
+      case _               => none
     } { s => o =>
       o match
-        case r: Random    => r.copy(size = s)
-        case Spiral(_, c) => Spiral(s, c)
-        case i            => i
+        case r @ Random(_, _, _) => r.copy(size = s)
+        case Spiral(_, c)        => Spiral(s, c)
+        case i                   => i
     }
 
   val center: Optional[OffsetGenerator, Offset] =
@@ -325,10 +325,10 @@ object OffsetGenerator {
   given Eq[OffsetGenerator] with
     def eqv(x: OffsetGenerator, y: OffsetGenerator): Boolean =
       (x, y) match
-        case (a: Random, b: Random)                 => a === b
-        case (a @ Spiral(_, _),  b @ Spiral(_, _))  => a === b
-        case (a @ Uniform(_, _), b @ Uniform(_, _)) => a === b
-        case (a: FixedGrid, b: FixedGrid)           => a === b
-        case _                                      => false
+        case (a @ Random(_, _, _),       b @ Random(_, _, _))       => a === b
+        case (a @ Spiral(_, _),          b @ Spiral(_, _))          => a === b
+        case (a @ Uniform(_, _),         b @ Uniform(_, _))         => a === b
+        case (a @ FixedGrid(_, _, _, _), b @ FixedGrid(_, _, _, _)) => a === b
+        case _                                                      => false
 
 }

@@ -82,10 +82,10 @@ trait ArbOffsetGenerator:
         ]
       ]
     ].contramap:
-      case r: OffsetGenerator.Random         => Left(r)
-      case s @ OffsetGenerator.Spiral(_, _)  => Right(Left(s))
-      case u @ OffsetGenerator.Uniform(_, _) => Right(Right(Left(u)))
-      case g: OffsetGenerator.FixedGrid      => Right(Right(Right(g)))
+      case r @ OffsetGenerator.Random(_, _, _) => Left(r)
+      case s @ OffsetGenerator.Spiral(_, _)    => Right(Left(s))
+      case u @ OffsetGenerator.Uniform(_, _)   => Right(Right(Left(u)))
+      case g: OffsetGenerator.FixedGrid        => Right(Right(Right(g)))
 
 
 object ArbOffsetGenerator extends ArbOffsetGenerator
