@@ -35,8 +35,11 @@ class ExpansionSuite extends FunSuite:
   private def random(center: Offset = Offset.Zero, seed: Long = 1L, fixed: Option[Int] = none): PatternGenerator =
     Computed(OffsetGenerator.Random(arcsec(30), center), seed, fixed.map(p))
 
-  private def spiral(center: Offset = Offset.Zero, seed: Long = 1L): PatternGenerator =
-    Computed(OffsetGenerator.Spiral(arcsec(30), center), seed, none)
+  private def spiral(center: Offset = Offset.Zero, seed: Long = 1L, fixed: Option[Int] = none): PatternGenerator =
+    Computed(OffsetGenerator.Spiral(arcsec(30), center), seed, fixed.map(p))
+
+  private def uniform(fixed: Option[Int] = none): PatternGenerator =
+    Computed(OffsetGenerator.Uniform(at(-15), Offset(Offset.P(arcsec(15)), Offset.Q(arcsec(30)))), 0L, fixed.map(p))
 
   private def seg(g: Int, purpose: OffsetPurpose, n: Int): Segment =
     Segment(g, purpose, none, p(n).some)
@@ -132,6 +135,17 @@ class ExpansionSuite extends FunSuite:
     val stops = run(pattern(random(fixed = 3.some))(seg(0, Object, 3)), List("J" -> 9))
     assertEquals(stops.map(_.telescopeConfig.offset).distinct.size, 3)
     assertEquals(stops.take(3), stops.slice(3, 6).map(_.copy(atom = stops.head.atom)))
+
+  List("spiral" -> spiral(fixed = 3.some), "uniform" -> uniform(fixed = 3.some)).foreach: (name, gen) =>
+    test(s"$name with a fixed count wraps"):
+      val stops = run(pattern(gen)(seg(0, Object, 3)), List("J" -> 9))
+      assertEquals(stops.map(_.telescopeConfig.offset).distinct.size, 3)
+      assertEquals(stops.take(3), stops.slice(3, 6).map(_.copy(atom = stops.head.atom)))
+
+  test("spiral and uniform without a fixed count do not repeat"):
+    List(spiral(), uniform()).foreach: gen =>
+      val stops = run(pattern(gen)(seg(0, Object, 3)), List("J" -> 9))
+      assertEquals(stops.map(_.telescopeConfig.offset).distinct.size, 9)
 
   test("two filters, grouped"):
     val stops = run(objectThenSky, List("J" -> 12, "K" -> 7))
