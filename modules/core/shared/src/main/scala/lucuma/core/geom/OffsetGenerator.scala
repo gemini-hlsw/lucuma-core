@@ -14,8 +14,12 @@ import cats.syntax.flatMap.*
 import cats.syntax.functor.*
 import cats.syntax.option.*
 import cats.syntax.traverse.*
+import eu.timepit.refined.api.Refined
+import eu.timepit.refined.api.RefinedTypeOps
+import eu.timepit.refined.cats.*
+import eu.timepit.refined.numeric.Interval
 import eu.timepit.refined.types.numeric.PosInt
-import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.FixedGridOrder
 import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.geom.OffsetGenerator as OffsetGeneratorImpl
 import lucuma.core.math.Angle
@@ -216,32 +220,51 @@ object OffsetGenerator {
   }
 
   /**
-   * A fixed 2×2 or 3×3 grid of positions spaced by `stepP` and `stepQ` around
-   * `center`. The center comes first when the shape includes it, then the
-   * outer ring clockwise on the sky plot from the largest p and q corner, so
-   * every move, including the wrap, is a single step. Steps are used as
-   * magnitudes. On a 2×2 an odd number of microarcseconds in a step leaves the
-   * grid half a microarcsecond off `center`.
+   * A fixed grid of `rows` × `columns` positions spaced by `stepP` and `stepQ`
+   * around `center`. Steps are used as magnitudes. With an even number of
+   * rows or columns an odd number of microarcseconds in a step leaves the grid
+   * half a microarcsecond off `center`.
+   *
+   * `addCenter` puts `center` first as an extra position. It is always false
+   * when rows and columns are both odd, as the center is a grid position then.
+   *
+   * `order` says in which order the positions are taken, see [[FixedGridOrder]].
    */
-  case class FixedGrid(
-    shape:  FixedGridShape,
-    stepP:  Angle,
-    stepQ:  Angle,
-    center: Offset = Offset.Zero
+  case class FixedGrid private (
+    rows:      FixedGrid.Size,
+    columns:   FixedGrid.Size,
+    stepP:     Angle,
+    stepQ:     Angle,
+    center:    Offset,
+    addCenter: Boolean,
+    order:     FixedGridOrder
   ) extends OffsetGenerator derives Eq:
+
+    private def holdsCenter: Boolean =
+      rows.value % 2 === 1 && columns.value % 2 === 1
+
+    private def normalized: FixedGrid =
+      if addCenter && holdsCenter then copy(addCenter = false) else this
 
     lazy val positions: NonEmptyList[Offset] = {
       // Whole microarcseconds so neighbours differ by exactly one step.
       val dp = Angle.signedMicroarcseconds.get(stepP).abs
       val dq = Angle.signedMicroarcseconds.get(stepQ).abs
-      val p0 = dp * (shape.size - 1) / 2
-      val q0 = dq * (shape.size - 1) / 2
+      val p0 = dp * (columns.value - 1) / 2
+      val q0 = dq * (rows.value - 1) / 2
 
-      val ring =
-        FixedGrid.ring(shape).map: (c, r) =>
-          center + Offset.signedMicroarcseconds.reverseGet((p0 - dp * c, q0 - dq * r))
+      def at(cells: List[(Int, Int)]): Vector[(Long, Long)] =
+        // A derived decoder can skip apply, so the center is checked here too.
+        (Option.when(addCenter && !holdsCenter)((0L, 0L)).toList ++ cells.map((c, r) => (p0 - dp * c, q0 - dq * r))).toVector
 
-      if shape.centered then NonEmptyList(center, ring) else NonEmptyList.fromListUnsafe(ring)
+      val µas = order match
+        case FixedGridOrder.Rings      => at(FixedGrid.rings(rows.value, columns.value))
+        case FixedGridOrder.Serpentine => at(FixedGrid.serpentine(rows.value, columns.value))
+        case FixedGridOrder.Even       =>
+          val ps = at(FixedGrid.rings(rows.value, columns.value))
+          OffsetGeneratorImpl.greedyMeanDistanceOrder(ps.map((p, q) => (p.toDouble, q.toDouble))).toVector.map(ps)
+
+      NonEmptyList.fromListUnsafe(µas.toList.map(center + Offset.signedMicroarcseconds.reverseGet(_)))
     }
 
     def generate[F[_]: {Monad, CatsRandom}](count: PosInt): F[NonEmptyList[Offset]] =
@@ -250,18 +273,45 @@ object OffsetGenerator {
       ).pure[F]
 
   object FixedGrid:
-    // (column, row) cells; column 0 is the largest p, row 0 the largest q.
-    private def ring(shape: FixedGridShape): List[(Int, Int)] =
-      shape match
-        case FixedGridShape.TwoByTwo | FixedGridShape.TwoByTwoCenter =>
-          List((0, 0), (1, 0), (1, 1), (0, 1))
-        case FixedGridShape.ThreeByThree                             =>
-          List((0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+    type Size = Int Refined Interval.Closed[1, 100]
+    object Size extends RefinedTypeOps.Numeric[Size, Int]
 
-    val shape: Lens[FixedGrid, FixedGridShape] = GenLens[FixedGrid](_.shape)
+    def apply(
+      rows:      Size,
+      columns:   Size,
+      stepP:     Angle,
+      stepQ:     Angle,
+      center:    Offset = Offset.Zero,
+      addCenter: Boolean = false,
+      order:     FixedGridOrder = FixedGridOrder.Rings
+    ): FixedGrid =
+      new FixedGrid(rows, columns, stepP, stepQ, center, addCenter, order).normalized
+
+    // Cells are (column, row); column 0 is the largest p, row 0 the largest q.
+    private def rings(rows: Int, columns: Int): List[(Int, Int)] =
+      (((rows min columns) - 1) / 2 to 0 by -1).toList.flatMap: k =>
+        val (c0, c1, r0, r1) = (k, columns - 1 - k, k, rows - 1 - k)
+        if r0 === r1 then (c0 to c1).map((_, r0))
+        else if c0 === c1 then (r0 to r1).map((c0, _))
+        else
+          (c0 to c1).map((_, r0)) ++
+            (r0 + 1 to r1).map((c1, _)) ++
+            (c1 - 1 to c0 by -1).map((_, r1)) ++
+            (r1 - 1 to r0 + 1 by -1).map((c0, _))
+
+    private def serpentine(rows: Int, columns: Int): List[(Int, Int)] =
+      (0 until rows).toList.flatMap: r =>
+        val cs = (0 until columns).toList
+        (if r % 2 === 0 then cs else cs.reverse).map((_, r))
+
+    // The setters keep addCenter false on a grid that holds its center.
+    val rows: Lens[FixedGrid, Size]            = Lens[FixedGrid, Size](_.rows)(a => _.copy(rows = a).normalized)
+    val columns: Lens[FixedGrid, Size]         = Lens[FixedGrid, Size](_.columns)(a => _.copy(columns = a).normalized)
+    val addCenter: Lens[FixedGrid, Boolean]    = Lens[FixedGrid, Boolean](_.addCenter)(a => _.copy(addCenter = a).normalized)
     val stepP: Lens[FixedGrid, Angle]          = GenLens[FixedGrid](_.stepP)
     val stepQ: Lens[FixedGrid, Angle]          = GenLens[FixedGrid](_.stepQ)
     val center: Lens[FixedGrid, Offset]        = GenLens[FixedGrid](_.center)
+    val order: Lens[FixedGrid, FixedGridOrder] = GenLens[FixedGrid](_.order)
 
   /**
    * Orders points so that the first few already cover the pattern evenly.
@@ -358,7 +408,7 @@ object OffsetGenerator {
       o match
         case r: Random                 => r.copy(center = c)
         case Spiral(s, _)              => Spiral(s, c)
-        case g @ FixedGrid(_, _, _, _) => g.copy(center = c)
+        case g: FixedGrid              => FixedGrid.center.replace(c)(g)
         case i                         => i
     }
 
@@ -368,7 +418,7 @@ object OffsetGenerator {
         case (a @ Random(_, _, _),       b @ Random(_, _, _))       => a === b
         case (a @ Spiral(_, _),          b @ Spiral(_, _))          => a === b
         case (a @ Uniform(_, _),         b @ Uniform(_, _))         => a === b
-        case (a @ FixedGrid(_, _, _, _), b @ FixedGrid(_, _, _, _)) => a === b
+        case (a: FixedGrid,              b: FixedGrid)              => a === b
         case _                                                      => false
 
 }
