@@ -8,7 +8,7 @@ import eu.timepit.refined.cats.*
 import eu.timepit.refined.scalacheck.numeric.*
 import eu.timepit.refined.types.numeric.PosShort
 import lucuma.core.model.group.arb.ArbGroupConstraints
-import lucuma.core.util.arb.ArbTimeSpan
+import lucuma.core.model.group.arb.ArbGroupTiming
 import monocle.law.discipline.LensTests
 import monocle.law.discipline.PrismTests
 import munit.DisciplineSuite
@@ -18,7 +18,7 @@ import org.scalacheck.Prop.forAll
 final class GroupConstraintsSuite extends DisciplineSuite:
 
   import ArbGroupConstraints.given
-  import ArbTimeSpan.given
+  import ArbGroupTiming.given
 
   given Cogen[PosShort] = Cogen[Short].contramap(_.value)
 
@@ -26,8 +26,7 @@ final class GroupConstraintsSuite extends DisciplineSuite:
   checkAll("GroupConstraints.and", PrismTests(GroupConstraints.and))
   checkAll("GroupConstraints.or", PrismTests(GroupConstraints.or))
   checkAll("GroupConstraints.And.ordered", LensTests(GroupConstraints.And.ordered))
-  checkAll("GroupConstraints.And.minimumInterval", LensTests(GroupConstraints.And.minimumInterval))
-  checkAll("GroupConstraints.And.maximumObservationsPerNight", LensTests(GroupConstraints.And.maximumObservationsPerNight))
+  checkAll("GroupConstraints.And.timing", LensTests(GroupConstraints.And.timing))
   checkAll("GroupConstraints.Or.minimumRequired", LensTests(GroupConstraints.Or.minimumRequired))
 
   property("fold picks the case's function"):

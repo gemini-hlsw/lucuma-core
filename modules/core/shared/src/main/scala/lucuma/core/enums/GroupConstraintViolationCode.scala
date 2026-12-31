@@ -18,30 +18,31 @@ enum GroupConstraintViolationCode(val tag: String) derives Enumerated:
   case Order                 extends GroupConstraintViolationCode("order")
 
   /**
-   * An element started before the minimum interval had passed since the
-   * previous completion.
+   * An element started before a cadence's minimum interval had passed since
+   * the previous one started.
    */
   case MinimumInterval       extends GroupConstraintViolationCode("minimum_interval")
 
   /**
-   * An element completed after the maximum interval had passed since the
-   * previous completion, or the maximum interval has passed since the last
-   * completion without another.
+   * An element started after a cadence's maximum interval had passed since the
+   * previous one started, or the maximum interval has passed since the last
+   * start without another.
    */
   case MaximumInterval       extends GroupConstraintViolationCode("maximum_interval")
 
   /**
-   * In a same-night group, completions fell on different nights, or the night
-   * of the completions ends (or ends before the minimum interval passes) with
-   * elements still to observe.
+   * A consecutive group's sequence was broken: another observation came
+   * between two of its elements, or too long passed after one completed before
+   * the next started.
    */
-  case SameNight             extends GroupConstraintViolationCode("same_night")
+  case Consecutive           extends GroupConstraintViolationCode("consecutive")
 
   /**
-   * A same-night group has observations at more than one site, which it
-   * cannot support.
+   * In a same-night or consecutive group, completions fell on different nights,
+   * or the night of the completions ends (or ends before the minimum interval
+   * passes) with elements still to observe.
    */
-  case SameNightMultipleSites extends GroupConstraintViolationCode("same_night_multiple_sites")
+  case SameNight             extends GroupConstraintViolationCode("same_night")
 
   /**
    * A night on which at least one counted observation completed ended with
@@ -56,10 +57,10 @@ enum GroupConstraintViolationCode(val tag: String) derives Enumerated:
   case ObservationsPerNightMaximum extends GroupConstraintViolationCode("observations_per_night_maximum")
 
   /**
-   * A group with observations-per-night limits has observations at more than
-   * one site, so its nights are ambiguous.
+   * A group with a cadence, consecutive timing or a night limit has
+   * observations at more than one site.
    */
-  case ObservationsPerNightMultipleSites extends GroupConstraintViolationCode("observations_per_night_multiple_sites")
+  case MultipleSites         extends GroupConstraintViolationCode("multiple_sites")
 
   /**
    * An element of an AND group was rejected in QA (an observation whose QA

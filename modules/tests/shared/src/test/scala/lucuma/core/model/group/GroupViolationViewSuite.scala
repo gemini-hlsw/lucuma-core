@@ -27,10 +27,12 @@ class GroupViolationViewSuite extends munit.FunSuite:
 
   private val and: GroupConstraints.And =
     GroupConstraints.And.Default.copy(
-      minimumInterval = TimeSpan.fromDuration(Duration.ofHours(3)),
-      maximumInterval = TimeSpan.fromDuration(Duration.ofDays(2)),
-      minimumObservationsPerNight = PosShort.unsafeFrom(2).some,
-      maximumObservationsPerNight = PosShort.unsafeFrom(4).some
+      timing = GroupTiming.Cadence(
+        strict = false,
+        minimumInterval = TimeSpan.unsafeFromDuration(Duration.ofHours(3)),
+        maximumInterval = TimeSpan.fromDuration(Duration.ofDays(2)),
+        nights = GroupNights.PerNight(PosShort.unsafeFrom(2), PosShort.unsafeFrom(4).some)
+      )
     )
 
   private val or: GroupConstraints = GroupConstraints.Or(PosShort.unsafeFrom(3))
@@ -54,17 +56,26 @@ class GroupViolationViewSuite extends munit.FunSuite:
   test("interval violations give the group's limits"):
     assertEquals(
       message(Waivable.MinimumInterval(ObsId.asRight)),
-      "The next observation started less than 3 h after o-102 completed."
+      "The next observation started less than 3 h after o-102 started."
     )
     assertEquals(
       message(Waivable.MaximumInterval(ObsId.asRight)),
-      "The next observation didn't complete within 2 d of o-102."
+      "The next observation didn't start within 2 d of the start of o-102."
     )
 
   test("interval violations fall back to naming the limit when it's gone"):
     assertEquals(
       message(Waivable.MaximumInterval(ObsId.asRight), GroupConstraints.And.Default),
-      "The next observation didn't complete within the maximum interval of o-102."
+      "The next observation didn't start within the maximum interval of the start of o-102."
+    )
+
+  test("a consecutive violation names the element that wasn't followed"):
+    assertEquals(
+      message(
+        Waivable.Consecutive(ObsId.asRight),
+        GroupConstraints.And(true, GroupTiming.Consecutive(true))
+      ),
+      "The next observation didn't directly follow o-102."
     )
 
   test("night violations name the night and give the per-night limits"):
@@ -118,14 +129,14 @@ class GroupViolationViewSuite extends munit.FunSuite:
       Waivable.Order(ObsId.asRight),
       Waivable.MinimumInterval(ObsId.asRight),
       Waivable.MaximumInterval(ObsId.asRight),
+      Waivable.Consecutive(ObsId.asRight),
       Waivable.SameNight(Night),
       Waivable.ObservationsPerNightMinimum(Night),
       Waivable.ObservationsPerNightMaximum(Night),
       Waivable.RejectedElement(ObsId.asRight)
     )
     val unwaivable = List(
-      Unwaivable.SameNightMultipleSites,
-      Unwaivable.ObservationsPerNightMultipleSites,
+      Unwaivable.MultipleSites,
       Unwaivable.InsufficientElements,
       Unwaivable.SubgroupUnschedulable(SubId)
     )

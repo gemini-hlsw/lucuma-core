@@ -57,7 +57,12 @@ object GroupViolationView:
     constraints: GroupConstraints,
     qaState:     Observation.Id => Option[ObservationQaState]
   ): GroupViolationView =
-    val and = constraints.fold(_.some, _ => none)
+    val timing   = constraints.fold(_.timing.some, _ => none)
+    val cadence  = timing.flatMap(GroupTiming.cadence.getOption)
+    val perNight =
+      timing
+        .flatMap(_.fold(_.nights.some, _.nights.some, _ => none))
+        .flatMap(GroupNights.perNight.getOption)
 
     def waivable(
       w:      Waivable,
@@ -80,11 +85,13 @@ object GroupViolationView:
       case w @ Waivable.Order(e)                        =>
         waivable(w, "", e.some, " completed before an earlier element in this ordered group.")
       case w @ Waivable.MinimumInterval(e)              =>
-        val min = interval(and.flatMap(_.minimumInterval), "the minimum interval")
-        waivable(w, s"The next observation started less than $min after ", e.some, " completed.")
+        val min = interval(cadence.map(_.minimumInterval), "the minimum interval")
+        waivable(w, s"The next observation started less than $min after ", e.some, " started.")
       case w @ Waivable.MaximumInterval(e)              =>
-        val max = interval(and.flatMap(_.maximumInterval), "the maximum interval")
-        waivable(w, s"The next observation didn't complete within $max of ", e.some, ".")
+        val max = interval(cadence.flatMap(_.maximumInterval), "the maximum interval")
+        waivable(w, s"The next observation didn't start within $max of the start of ", e.some, ".")
+      case w @ Waivable.Consecutive(e)                  =>
+        waivable(w, "The next observation didn't directly follow ", e.some, ".")
       case w @ Waivable.SameNight(n)                    =>
         waivable(
           w,
@@ -93,13 +100,11 @@ object GroupViolationView:
           ""
         )
       case w @ Waivable.ObservationsPerNightMinimum(n)  =>
-        val min = and
-          .flatMap(_.minimumObservationsPerNight)
-          .fold("the minimum number of")(_.value.toString)
+        val min = perNight.fold("the minimum number of")(_.minimum.value.toString)
         waivable(w, s"Fewer than $min observations completed on ${formatNight(n)}.", none, "")
       case w @ Waivable.ObservationsPerNightMaximum(n)  =>
-        val max = and
-          .flatMap(_.maximumObservationsPerNight)
+        val max = perNight
+          .flatMap(_.maximum)
           .fold("the maximum number of")(_.value.toString)
         waivable(w, s"More than $max observations completed on ${formatNight(n)}.", none, "")
       case w @ Waivable.RejectedElement(e @ Right(oid)) =>
@@ -121,19 +126,12 @@ object GroupViolationView:
           " was rejected in QA.",
           "Waive this if the group no longer needs it, or open the subgroup and waive its rejections there.".some
         )
-      case Unwaivable.SameNightMultipleSites            =>
+      case Unwaivable.MultipleSites                     =>
         unwaivable(
-          "This same-night group has observations at both Gemini North and Gemini South.",
+          "This group's timing needs all observations at one site, but it uses both Gemini North and Gemini South.",
           none,
           "",
-          "Move all observations to one site, or turn off “same night”."
-        )
-      case Unwaivable.ObservationsPerNightMultipleSites =>
-        unwaivable(
-          "Per-night limits need all observations at one site, but this group uses both.",
-          none,
-          "",
-          "Move all observations to one site, or remove the per-night limits."
+          "Move all observations to one site, or remove the group's cadence, consecutive timing or night limit."
         )
       case Unwaivable.InsufficientElements              =>
         val minimum = constraints.fold(_ => none, _.minimumRequired.value.some)

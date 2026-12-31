@@ -33,6 +33,8 @@ class EnumeratedSuite extends DisciplineSuite {
   checkEnumLaws[SchedulingMode]
   checkEnumLaws[GroupStatus]
   checkEnumLaws[GroupConstraintViolationCode]
+  checkEnumLaws[GroupNightsType]
+  checkEnumLaws[GroupTimingType]
   checkEnumLaws[GroupStandingStatus]
   checkEnumLaws[TelescopeConfigGeneratorType]
   checkEnumLaws[FixedGridShape]

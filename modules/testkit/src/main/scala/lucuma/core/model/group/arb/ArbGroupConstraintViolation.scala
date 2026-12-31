@@ -35,6 +35,7 @@ trait ArbGroupConstraintViolation:
                Order(e),
                MinimumInterval(e),
                MaximumInterval(e),
+               Consecutive(e),
                SameNight(n),
                ObservationsPerNightMinimum(n),
                ObservationsPerNightMaximum(n),
@@ -46,8 +47,7 @@ trait ArbGroupConstraintViolation:
     Arbitrary:
       arbitrary[Group.Id].flatMap: g =>
         Gen.oneOf(
-          SameNightMultipleSites,
-          ObservationsPerNightMultipleSites,
+          MultipleSites,
           InsufficientElements,
           SubgroupUnschedulable(g)
         )
@@ -67,6 +67,7 @@ trait ArbGroupConstraintViolation:
         case Order(e)                       => (v.code, Some(e), None, None)
         case MinimumInterval(e)             => (v.code, Some(e), None, None)
         case MaximumInterval(e)             => (v.code, Some(e), None, None)
+        case Consecutive(e)                 => (v.code, Some(e), None, None)
         case SameNight(n)                   => (v.code, None, Some(n), None)
         case ObservationsPerNightMinimum(n) => (v.code, None, Some(n), None)
         case ObservationsPerNightMaximum(n) => (v.code, None, Some(n), None)
