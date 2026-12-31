@@ -137,7 +137,8 @@ object OffsetGenerator {
 
   /**
    * Generates a Fermat spiral pattern of offsets.
-   * Uses the golden angle for optimal packing.
+   * Uses the golden angle for optimal packing. The center comes first, then
+   * the offsets in an order that covers the circle evenly from the start.
    */
   case class Spiral(size:   Angle, center: Offset = Offset.Zero) extends OffsetGenerator derives Eq {
     def generate[F[_]: {Monad, CatsRandom as R}](count: PosInt): F[NonEmptyList[Offset]] = {
@@ -146,8 +147,7 @@ object OffsetGenerator {
       val offsets = R.nextDouble.map(x => Angle.fromDoubleRadians(x * 2.0 * Pi)).map: φ =>
         // Calculate scale factor
         val arcsecs = Angle.signedDecimalArcseconds.get(size).toDouble
-        val θʹ = θ * count.value.toDouble
-        val α = arcsecs / 2.0 / sqrt(count.value * (θʹ.cos * θʹ.cos + θʹ.sin * θʹ.sin))
+        val α = arcsecs / 2.0 / sqrt(count.value.toDouble)
 
         (0 until count.value).map: n =>
           val sqrtN = sqrt(n.toDouble)
@@ -158,7 +158,12 @@ object OffsetGenerator {
           center + Offset(Angle.fromDoubleArcseconds(p).p, Angle.fromDoubleArcseconds(q).q)
 
       offsets.map: o =>
-        NonEmptyList.fromListUnsafe(o.toList)
+        // ordered on whole microarcseconds so that the JVM and JS agree
+        val µas = o.map: x =>
+          val (p, q) = Offset.signedMicroarcseconds.get(x)
+          (p.toDouble, q.toDouble)
+
+        NonEmptyList.fromListUnsafe(OffsetGeneratorImpl.greedyMeanDistanceOrder(µas).map(o))
     }
   }
 

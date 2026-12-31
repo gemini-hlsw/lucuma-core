@@ -232,6 +232,42 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
       val firstDistance = offsets.head.distance(Offset.Zero)
       assert(firstDistance.toSignedDoubleRadians < 0.001)
 
+  // Offset n of a spiral lies at radius α√n, so the radius gives n back.
+  def spiralIndices(count: Int): IO[List[Int]] =
+    val size = 30.arcsec
+    for
+      given Random[IO] <- Random.scalaUtilRandomSeedInt[IO](42)
+      offsets          <- OffsetGenerator.Spiral(size).generate[IO](PosInt.unsafeFrom(count))
+    yield
+      val α = size.toSignedDoubleRadians / 2.0 / math.sqrt(count.toDouble)
+      offsets.toList.map: o =>
+        val r = o.distance(Offset.Zero).toSignedDoubleRadians / α
+        (r * r).round.toInt
+
+  test("spiral keeps every offset of the layout"):
+    spiralIndices(50).map: indices =>
+      assertEquals(indices.sorted, (0 until 50).toList)
+
+  test("spiral keeps every offset past the greedy order limit"):
+    val n = OffsetGenerator.GreedyOrderLimit + 1
+    spiralIndices(n).map: indices =>
+      assertEquals(indices.sorted, (0 until n).toList)
+
+  test("spiral covers the circle from the first offsets"):
+    spiralIndices(20).map: indices =>
+      val reach = indices.take(5).map(n => math.sqrt(n / 20.0))
+      assertEquals(indices.head, 0)
+      // In radial order the first five stay within 45% of the radius.
+      assert(reach.max > 0.7, s"first five reach only ${reach.max} of the radius")
+      assert(reach.count(_ > 0.45) >= 3, s"first five stay near the center: $reach")
+
+  // Order from the prototype, offsets-generator.py spiral --num 20 --order mean
+  test("spiral takes the offsets in greedy mean-distance order"):
+    assertIO(
+      spiralIndices(20),
+      List(0, 6, 10, 4, 8, 7, 9, 11, 5, 12, 13, 19, 18, 14, 17, 15, 16, 3, 2, 1)
+    )
+
   test("spiral single point"):
     for
       given Random[IO] <- Random.scalaUtilRandomSeedInt[IO](42)
