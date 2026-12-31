@@ -41,16 +41,18 @@ object ImagingOffsetPreset:
   def matching[P <: ImagingOffsetPreset: Enumerated](pattern: Pattern): Option[P] =
     Enumerated[P].all.find(p => values(p.pattern) === values(pattern))
 
-  private[enums] def grid(shape: FixedGridShape, step: Int, center: (Int, Int)): OffsetGenerator.FixedGrid =
+  // A square grid in rings order: the center first when the size is odd.
+  private[enums] def grid(size: Int, step: Int, center: (Int, Int)): OffsetGenerator.FixedGrid =
     OffsetGenerator.FixedGrid(
-      shape,
+      OffsetGenerator.FixedGrid.Size.unsafeFrom(size),
+      OffsetGenerator.FixedGrid.Size.unsafeFrom(size),
       step.arcsec,
       step.arcsec,
       Offset(BigDecimal(center._1).pArcsec, BigDecimal(center._2).qArcsec)
     )
 
   private[enums] val Sky: Option[OffsetGenerator.FixedGrid] =
-    grid(FixedGridShape.ThreeByThree, 30, (270, 270)).some
+    grid(3, 30, (270, 270)).some
 
   private[enums] def repeating(obj: OffsetGenerator.FixedGrid, sky: Option[OffsetGenerator.FixedGrid]): Pattern =
     val grids = obj :: sky.toList
@@ -62,7 +64,6 @@ object ImagingOffsetPreset:
       )
       .fold(sys.error, identity)
 
-import FixedGridShape.*
 import ImagingOffsetPreset.*
 
 /**
@@ -76,11 +77,11 @@ enum GnirsImagingOffsetPreset(
   val pattern:     Pattern,
   val fieldShape:  Option[GnirsFieldShape]
 ) extends ImagingOffsetPreset derives Enumerated, Display:
-  case PointSourceCircular    extends GnirsImagingOffsetPreset("point_source_circular",    "Point source, circular filter",    repeating(grid(ThreeByThree, 3, (3, 0)), none), GnirsFieldShape.Circular.some)
-  case PointSourceKeyhole     extends GnirsImagingOffsetPreset("point_source_keyhole",     "Point source, keyhole filter",     repeating(grid(ThreeByThree, 5, (5, 0)), none), GnirsFieldShape.Keyhole.some)
-  case ExtendedSourceCircular extends GnirsImagingOffsetPreset("extended_source_circular", "Extended source, circular filter", repeating(grid(ThreeByThree, 3, (3, 0)), Sky),  GnirsFieldShape.Circular.some)
-  case ExtendedSourceKeyhole  extends GnirsImagingOffsetPreset("extended_source_keyhole",  "Extended source, keyhole filter",  repeating(grid(ThreeByThree, 5, (5, 0)), Sky),  GnirsFieldShape.Keyhole.some)
-  case StandardStar           extends GnirsImagingOffsetPreset("standard_star",            "Standard star",                    repeating(grid(TwoByTwo,     6, (3, 0)), none), none)
+  case PointSourceCircular    extends GnirsImagingOffsetPreset("point_source_circular",    "Point source, circular filter",    repeating(grid(3, 3, (3, 0)), none), GnirsFieldShape.Circular.some)
+  case PointSourceKeyhole     extends GnirsImagingOffsetPreset("point_source_keyhole",     "Point source, keyhole filter",     repeating(grid(3, 5, (5, 0)), none), GnirsFieldShape.Keyhole.some)
+  case ExtendedSourceCircular extends GnirsImagingOffsetPreset("extended_source_circular", "Extended source, circular filter", repeating(grid(3, 3, (3, 0)), Sky),  GnirsFieldShape.Circular.some)
+  case ExtendedSourceKeyhole  extends GnirsImagingOffsetPreset("extended_source_keyhole",  "Extended source, keyhole filter",  repeating(grid(3, 5, (5, 0)), Sky),  GnirsFieldShape.Keyhole.some)
+  case StandardStar           extends GnirsImagingOffsetPreset("standard_star",            "Standard star",                    repeating(grid(2, 6, (3, 0)), none), none)
 
   /** True when the pattern was sized for the keyhole but some filter only sees the circular field. */
   def exceedsFieldOf(filters: Iterable[GnirsFilter]): Boolean =
@@ -95,5 +96,5 @@ enum Flamingos2ImagingOffsetPreset(
   val description: String,
   val pattern:     Pattern
 ) extends ImagingOffsetPreset derives Enumerated, Display:
-  case PointSource    extends Flamingos2ImagingOffsetPreset("point_source",    "Point source",    repeating(grid(ThreeByThree, 15, (0, 0)), none))
-  case ExtendedSource extends Flamingos2ImagingOffsetPreset("extended_source", "Extended source", repeating(grid(ThreeByThree, 10, (0, 0)), Sky))
+  case PointSource    extends Flamingos2ImagingOffsetPreset("point_source",    "Point source",    repeating(grid(3, 15, (0, 0)), none))
+  case ExtendedSource extends Flamingos2ImagingOffsetPreset("extended_source", "Extended source", repeating(grid(3, 10, (0, 0)), Sky))

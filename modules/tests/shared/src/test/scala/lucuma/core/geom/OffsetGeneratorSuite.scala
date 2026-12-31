@@ -6,7 +6,7 @@ package lucuma.core.geom
 import cats.effect.IO
 import cats.effect.std.Random
 import eu.timepit.refined.types.numeric.PosInt
-import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.FixedGridOrder
 import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -92,8 +92,19 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
   def arcsec(p: Int, q: Int): Offset =
     offset(p * 1_000_000L, q * 1_000_000L)
 
-  def fixedGrid(shape: FixedGridShape, step: Int, c: Offset): OffsetGenerator.FixedGrid =
-    OffsetGenerator.FixedGrid(shape, step.arcsec, step.arcsec, c)
+  def fixedGrid(
+    rows:      Int,
+    columns:   Int,
+    step:      Int,
+    c:         Offset = Offset.Zero,
+    addCenter: Boolean = false,
+    order:     FixedGridOrder = FixedGridOrder.Rings
+  ): OffsetGenerator.FixedGrid =
+    import OffsetGenerator.FixedGrid.Size
+    OffsetGenerator.FixedGrid(Size.unsafeFrom(rows), Size.unsafeFrom(columns), step.arcsec, step.arcsec, c, addCenter, order)
+
+  def arcsecs(pqs: (Int, Int)*): List[Offset] =
+    pqs.toList.map(arcsec(_, _))
 
   def ring3x3(p: Int, q: Int, s: Int): List[Offset] =
     List(
@@ -109,35 +120,83 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
     ("Flamingos 2 extended source", 0, 0, 10)
   ).foreach: (name, p, q, s) =>
     test(s"fixed grid 3x3 plus center $name"):
-      fixedGrid(FixedGridShape.ThreeByThree, s, arcsec(p, q))
+      fixedGrid(3, 3, s, arcsec(p, q))
         .generate[IO](9.refined)
         .map: offsets =>
           assertEquals(offsets.toList, arcsec(p, q) :: ring3x3(p, q, s))
 
   test("fixed grid 2x2 GNIRS standard star"):
-    fixedGrid(FixedGridShape.TwoByTwo, 6, arcsec(3, 0)).generate[IO](4.refined).map: offsets =>
+    fixedGrid(2, 2, 6, arcsec(3, 0)).generate[IO](4.refined).map: offsets =>
       assertEquals(offsets.toList, List(arcsec(6, 3), arcsec(0, 3), arcsec(0, -3), arcsec(6, -3)))
 
   test("fixed grid 2x2 plus center"):
-    fixedGrid(FixedGridShape.TwoByTwoCenter, 2, Offset.Zero).generate[IO](5.refined).map: offsets =>
+    fixedGrid(2, 2, 2, addCenter = true).generate[IO](5.refined).map: offsets =>
       assertEquals(
         offsets.toList,
         List(Offset.Zero, arcsec(1, 1), arcsec(-1, 1), arcsec(-1, -1), arcsec(1, -1))
       )
 
+  test("fixed grid 2 rows of 4 is a single ring"):
+    assertEquals(
+      fixedGrid(2, 4, 2).positions.toList,
+      arcsecs((3, 1), (1, 1), (-1, 1), (-3, 1), (-3, -1), (-1, -1), (1, -1), (3, -1))
+    )
+
+  test("fixed grid 3 rows of 5 takes the inner line, then the outer ring"):
+    assertEquals(
+      fixedGrid(3, 5, 1).positions.toList,
+      arcsecs((1, 0), (0, 0), (-1, 0)) ++
+        arcsecs((2, 1), (1, 1), (0, 1), (-1, 1), (-2, 1), (-2, 0), (-2, -1), (-1, -1), (0, -1), (1, -1), (2, -1), (2, 0))
+    )
+
+  test("fixed grid of one row or one column is a line"):
+    assertEquals(fixedGrid(1, 4, 2).positions.toList, arcsecs((3, 0), (1, 0), (-1, 0), (-3, 0)))
+    assertEquals(fixedGrid(3, 1, 1).positions.toList, arcsecs((0, 1), (0, 0), (0, -1)))
+
+  test("fixed grid serpentine turns round on every row"):
+    assertEquals(
+      fixedGrid(3, 3, 1, order = FixedGridOrder.Serpentine).positions.toList,
+      arcsecs((1, 1), (0, 1), (-1, 1), (-1, 0), (0, 0), (1, 0), (1, -1), (0, -1), (-1, -1))
+    )
+
+  test("fixed grid serpentine takes an added center first"):
+    assertEquals(
+      fixedGrid(2, 2, 2, addCenter = true, order = FixedGridOrder.Serpentine).positions.toList,
+      arcsecs((0, 0), (1, 1), (-1, 1), (-1, -1), (1, -1))
+    )
+
+  // Orders from the prototype's greedy_mean_distance_order over the rings order.
+  test("fixed grid even order covers the grid from the first positions"):
+    assertEquals(
+      fixedGrid(3, 3, 1, order = FixedGridOrder.Even).positions.toList,
+      arcsecs((0, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (-1, 0), (-1, -1), (1, -1), (1, 0))
+    )
+    assertEquals(
+      fixedGrid(2, 4, 2, order = FixedGridOrder.Even).positions.toList,
+      arcsecs((3, 1), (-1, -1), (-1, 1), (1, 1), (-3, 1), (-3, -1), (1, -1), (3, -1))
+    )
+
+  test("fixed grid even order lays out the largest grid"):
+    assertEquals(fixedGrid(100, 100, 1, order = FixedGridOrder.Even).positions.toList.distinct.length, 10000)
+
+  test("fixed grid drops the added center when it is a grid position"):
+    assertEquals(fixedGrid(3, 3, 1, addCenter = true), fixedGrid(3, 3, 1))
+    assertEquals(fixedGrid(3, 5, 1, addCenter = true).addCenter, false)
+    assertEquals(fixedGrid(2, 3, 1, addCenter = true).addCenter, true)
+
   test("fixed grid ignores the sign of the steps"):
-    val pos = fixedGrid(FixedGridShape.ThreeByThree, 15, Offset.Zero)
-    val neg = OffsetGenerator.FixedGrid(FixedGridShape.ThreeByThree, -(15.arcsec), -(15.arcsec))
+    val pos = fixedGrid(3, 3, 15)
+    val neg = OffsetGenerator.FixedGrid.stepP.replace(-(15.arcsec)).andThen(OffsetGenerator.FixedGrid.stepQ.replace(-(15.arcsec)))(pos)
     assertEquals(neg.positions, pos.positions)
 
   test("fixed grid wraps when count exceeds the grid"):
-    val g = fixedGrid(FixedGridShape.TwoByTwoCenter, 2, Offset.Zero)
+    val g = fixedGrid(2, 2, 2, addCenter = true)
     g.generate[IO](12.refined).map: offsets =>
       val ps = g.positions.toList
       assertEquals(offsets.toList, ps ++ ps ++ ps.take(2))
 
   test("fixed grid truncates when count is below the grid"):
-    val g = fixedGrid(FixedGridShape.ThreeByThree, 1, Offset.Zero)
+    val g = fixedGrid(3, 3, 1)
     g.generate[IO](4.refined).map: offsets =>
       assertEquals(offsets.toList, g.positions.toList.take(4))
 

@@ -109,7 +109,7 @@ class ImagingOffsetPresetSuite extends FunSuite:
       val g     = grids(p).head
       val first = Offset.signedDecimalArcseconds.get(g.positions.head)
       val expected: Point =
-        if g.shape.centered then Offset.signedDecimalArcseconds.get(g.center)
+        if g.rows.value === 3 then Offset.signedDecimalArcseconds.get(g.center)
         else (6, 3)
       assertEquals(first, expected, p.tag)
 

@@ -6,7 +6,6 @@ package lucuma.core.model.sequence.imaging
 import cats.data.NonEmptyList
 import cats.syntax.all.*
 import eu.timepit.refined.types.numeric.PosInt
-import lucuma.core.enums.FixedGridShape
 import lucuma.core.enums.OffsetPurpose
 import lucuma.core.enums.OffsetPurpose.Object
 import lucuma.core.enums.OffsetPurpose.Sky
@@ -29,8 +28,9 @@ class ExpansionSuite extends FunSuite:
   private def at(pArcsec: Int): Offset =
     Offset(Offset.P(arcsec(pArcsec)), Offset.Q.Zero)
 
-  private def grid(shape: FixedGridShape, center: Offset = Offset.Zero): PatternGenerator =
-    Computed(OffsetGenerator.FixedGrid(shape, arcsec(20), arcsec(20), center), 0L, none)
+  private def grid(size: Int, addCenter: Boolean, center: Offset = Offset.Zero): PatternGenerator =
+    val n = OffsetGenerator.FixedGrid.Size.unsafeFrom(size)
+    Computed(OffsetGenerator.FixedGrid(n, n, arcsec(20), arcsec(20), center, addCenter), 0L, none)
 
   private def random(center: Offset = Offset.Zero, seed: Long = 1L, fixed: Option[Int] = none): PatternGenerator =
     Computed(OffsetGenerator.Random(arcsec(30), center), seed, fixed.map(p))
@@ -69,7 +69,7 @@ class ExpansionSuite extends FunSuite:
     stops.map(_.atom).distinct.size
 
   private val objectThenSky: Pattern =
-    pattern(grid(FixedGridShape.TwoByTwoCenter), grid(FixedGridShape.TwoByTwoCenter, at(300)))(
+    pattern(grid(2, true), grid(2, true, at(300)))(
       seg(0, Object, 5), seg(1, Sky, 5)
     )
 
@@ -106,13 +106,13 @@ class ExpansionSuite extends FunSuite:
     assertEquals(stops.map(_.telescopeConfig.offset).distinct.size, 24)
 
   test("on-source grid"):
-    val stops = run(pattern(grid(FixedGridShape.ThreeByThree))(seg(0, Object, 9)), List("J" -> 20))
+    val stops = run(pattern(grid(3, false))(seg(0, Object, 9)), List("J" -> 20))
     assertEquals(counts(stops), (27, 0))
     assert(stops.forall(_.atom.isEmpty))
 
   test("random offsets with a sky bracket"):
     val stops = run(
-      pattern(random(), grid(FixedGridShape.TwoByTwoCenter, at(300)))(seg(1, Sky, 3), all(0), seg(1, Sky, 3)),
+      pattern(random(), grid(2, true, at(300)))(seg(1, Sky, 3), all(0), seg(1, Sky, 3)),
       List("J" -> 30)
     )
     assertEquals(counts(stops), (30, 6))
@@ -121,7 +121,7 @@ class ExpansionSuite extends FunSuite:
 
   test("sky every 10"):
     val stops = run(
-      pattern(random(), grid(FixedGridShape.TwoByTwoCenter, at(300)))(seg(0, Object, 10), seg(1, Sky, 5)),
+      pattern(random(), grid(2, true, at(300)))(seg(0, Object, 10), seg(1, Sky, 5)),
       List("J" -> 30)
     )
     assertEquals(counts(stops), (30, 15))
@@ -217,10 +217,10 @@ class ExpansionSuite extends FunSuite:
     assertEquals(stops.map(_.telescopeConfig.purpose), List(Object, Object, Sky, Object, Object, Object, Sky))
 
   test("two object generators in one cycle"):
-    val g0    = grid(FixedGridShape.TwoByTwo)
-    val g1    = grid(FixedGridShape.TwoByTwoCenter, at(100))
+    val g0    = grid(2, false)
+    val g1    = grid(2, true, at(100))
     val stops = run(
-      pattern(g0, g1, grid(FixedGridShape.TwoByTwo, at(300)))(seg(0, Object, 2), seg(1, Object, 3), seg(2, Sky, 1)),
+      pattern(g0, g1, grid(2, false, at(300)))(seg(0, Object, 2), seg(1, Object, 3), seg(2, Sky, 1)),
       List("J" -> 10)
     )
     def alone(g: PatternGenerator, n: Int): List[Offset] =
@@ -240,7 +240,7 @@ class ExpansionSuite extends FunSuite:
     assertEquals(counts(run(objectThenSky, List("J" -> 12), e = 3)), (15, 5))
 
   test("exposures per offset of a segment"):
-    val gs  = List(grid(FixedGridShape.TwoByTwoCenter), grid(FixedGridShape.TwoByTwoCenter, at(300)))
+    val gs  = List(grid(2, true), grid(2, true, at(300)))
     val pat = pattern(gs*)(seg(0, Object, 5), seg(1, Sky, 2).copy(exposuresPerOffset = p(3).some))
     val sky = run(pat, List("J" -> 15), e = 3).filter(_.telescopeConfig.purpose === Sky)
     assertEquals(sky.map(_.exposures), List(3, 3))

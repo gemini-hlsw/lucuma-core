@@ -35,7 +35,7 @@ class EnumeratedSuite extends DisciplineSuite {
   checkEnumLaws[GroupConstraintViolationCode]
   checkEnumLaws[GroupStandingStatus]
   checkEnumLaws[TelescopeConfigGeneratorType]
-  checkEnumLaws[FixedGridShape]
+  checkEnumLaws[FixedGridOrder]
   checkEnumLaws[RandomOffsetShape]
 
   checkEnumLaws[GnirsFieldShape]

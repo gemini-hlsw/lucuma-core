@@ -4,7 +4,7 @@
 package lucuma.core.geom
 package arb
 
-import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.FixedGridOrder
 import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
@@ -36,13 +36,20 @@ trait ArbOffsetGenerator:
       cornerB <- arbitrary[Offset]
     yield OffsetGenerator.Uniform(cornerA, cornerB)
 
+  // Mostly small grids: a large one in even order is slow to lay out.
+  val genFixedGridSize: Gen[OffsetGenerator.FixedGrid.Size] =
+    Gen.frequency(9 -> Gen.choose(1, 8), 1 -> Gen.choose(1, 100)).map(OffsetGenerator.FixedGrid.Size.unsafeFrom)
+
   val genFixedGridOffsetGenerator: Gen[OffsetGenerator.FixedGrid] =
     for
-      shape  <- arbitrary[FixedGridShape]
-      stepP  <- arbitrary[Angle]
-      stepQ  <- arbitrary[Angle]
-      center <- arbitrary[Offset]
-    yield OffsetGenerator.FixedGrid(shape, stepP, stepQ, center)
+      rows      <- genFixedGridSize
+      columns   <- genFixedGridSize
+      stepP     <- arbitrary[Angle]
+      stepQ     <- arbitrary[Angle]
+      center    <- arbitrary[Offset]
+      addCenter <- arbitrary[Boolean]
+      order     <- arbitrary[FixedGridOrder]
+    yield OffsetGenerator.FixedGrid(rows, columns, stepP, stepQ, center, addCenter, order)
 
   val genOffsetGenerator: Gen[OffsetGenerator] =
     Gen.oneOf(
@@ -65,8 +72,8 @@ trait ArbOffsetGenerator:
     Cogen[(Offset, Offset)].contramap(r => (r.cornerA, r.cornerB))
 
   given Cogen[OffsetGenerator.FixedGrid] =
-    Cogen[(FixedGridShape, Angle, Angle, Offset)].contramap(g =>
-      (g.shape, g.stepP, g.stepQ, g.center)
+    Cogen[(Int, Int, Angle, Angle, Offset, Boolean, FixedGridOrder)].contramap(g =>
+      (g.rows.value, g.columns.value, g.stepP, g.stepQ, g.center, g.addCenter, g.order)
     )
 
   given Cogen[OffsetGenerator] =
