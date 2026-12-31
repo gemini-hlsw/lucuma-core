@@ -5,6 +5,7 @@ package lucuma.core.geom
 package arb
 
 import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.arb.*
@@ -20,7 +21,8 @@ trait ArbOffsetGenerator:
     for
       size   <- arbitrary[Angle]
       center <- arbitrary[Offset]
-    yield OffsetGenerator.Random(size, center)
+      shape  <- arbitrary[RandomOffsetShape]
+    yield OffsetGenerator.Random(size, center, shape)
 
   val genSpiralOffsetGenerator: Gen[OffsetGenerator.Spiral] =
     for
@@ -54,7 +56,7 @@ trait ArbOffsetGenerator:
     Arbitrary(genOffsetGenerator)
 
   given Cogen[OffsetGenerator.Random] =
-    Cogen[(Angle, Offset)].contramap(r => (r.size, r.center))
+    Cogen[(Angle, Offset, RandomOffsetShape)].contramap(r => (r.size, r.center, r.shape))
 
   given Cogen[OffsetGenerator.Spiral] =
     Cogen[(Angle, Offset)].contramap(r => (r.size, r.center))
@@ -80,10 +82,10 @@ trait ArbOffsetGenerator:
         ]
       ]
     ].contramap:
-      case r @ OffsetGenerator.Random(_, _)  => Left(r)
-      case s @ OffsetGenerator.Spiral(_, _)  => Right(Left(s))
-      case u @ OffsetGenerator.Uniform(_, _) => Right(Right(Left(u)))
-      case g: OffsetGenerator.FixedGrid      => Right(Right(Right(g)))
+      case r @ OffsetGenerator.Random(_, _, _) => Left(r)
+      case s @ OffsetGenerator.Spiral(_, _)    => Right(Left(s))
+      case u @ OffsetGenerator.Uniform(_, _)   => Right(Right(Left(u)))
+      case g: OffsetGenerator.FixedGrid        => Right(Right(Right(g)))
 
 
 object ArbOffsetGenerator extends ArbOffsetGenerator

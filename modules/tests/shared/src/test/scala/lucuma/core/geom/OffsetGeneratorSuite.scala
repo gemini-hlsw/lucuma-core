@@ -5,7 +5,9 @@ package lucuma.core.geom
 
 import cats.effect.IO
 import cats.effect.std.Random
+import eu.timepit.refined.types.numeric.PosInt
 import lucuma.core.enums.FixedGridShape
+import lucuma.core.enums.RandomOffsetShape
 import lucuma.core.math.Angle
 import lucuma.core.math.Offset
 import lucuma.core.math.syntax.int.*
@@ -155,6 +157,62 @@ class OffsetGeneratorSuite extends CatsEffectSuite:
       // All offsets should be within the diameter
       val maxDistance = offsets.toList.map(_.distance(Offset.Zero)).maxBy(_.toSignedDoubleRadians)
       assert(maxDistance.toSignedDoubleRadians <= size.toSignedDoubleRadians * 0.8)
+
+  test("random is a square by default"):
+    assertEquals(OffsetGenerator.Random(5.arcsec).shape, RandomOffsetShape.Square)
+
+  def circle(size: Angle, center: Offset, count: Int, seed: Int): IO[List[Offset]] =
+    for
+      given Random[IO] <- Random.scalaUtilRandomSeedInt[IO](seed)
+      offsets          <- OffsetGenerator
+                            .Random(size, center, RandomOffsetShape.Circle)
+                            .generate[IO](PosInt.unsafeFrom(count))
+    yield offsets.toList
+
+  test("random circle generates correct number of offsets"):
+    circle(5.arcsec, Offset.Zero, 10, 42).map(os => assertEquals(os.length, 10))
+
+  List(1, 2, 7, 100).foreach: count =>
+    test(s"random circle keeps $count offsets inside the circle"):
+      val center = offset(3_000_000L, -2_000_000L)
+      circle(10.arcsec, center, count, 42).map: os =>
+        // 1 µas of slack for rounding to whole microarcseconds
+        val limit = Angle.signedMicroarcseconds.get(5.arcsec) + 1
+        assert(os.forall(o => Angle.signedMicroarcseconds.get(o.distance(center)) <= limit))
+
+  test("random circle starts near the center"):
+    // spacing a√π with a = 5 / √100, jittered by up to 0.4 of it in p and in q
+    val maxJitter = 0.4 * 0.5 * math.sqrt(math.Pi) * math.sqrt(2.0)
+    circle(10.arcsec, Offset.Zero, 100, 42).map: os =>
+      val d = Angle.signedDecimalArcseconds.get(os.head.distance(Offset.Zero)).toDouble
+      assert(d <= maxJitter + 1e-6)
+
+  test("random circle is reproducible from the seed"):
+    for
+      a <- circle(10.arcsec, Offset.Zero, 50, 7)
+      b <- circle(10.arcsec, Offset.Zero, 50, 7)
+      c <- circle(10.arcsec, Offset.Zero, 50, 8)
+    yield
+      assertEquals(a, b)
+      assertNotEquals(a, c)
+      assertEquals(a.distinct.length, 50)
+
+  test("random circle offsets come in greedy mean-distance order"):
+    circle(10.arcsec, Offset.Zero, 30, 42).map: os =>
+      val points = os.toVector.map: o =>
+        val (p, q) = Offset.signedMicroarcseconds.get(o)
+        (p.toDouble, q.toDouble)
+      assertEquals(OffsetGenerator.greedyMeanDistanceOrder(points), (0 until 30).toList)
+
+  test("greedy mean-distance order fills the biggest gap, ties to the lowest index"):
+    val line = Vector(0.0, 1.0, 2.0, 3.0, 4.0).map(x => (x, 0.0))
+    assertEquals(OffsetGenerator.greedyMeanDistanceOrder(line), List(0, 3, 1, 2, 4))
+
+  test("past the limit the order takes the farthest point, ties to the lowest index"):
+    val n     = OffsetGenerator.GreedyOrderLimit + 1
+    val order = OffsetGenerator.greedyMeanDistanceOrder(Vector.tabulate(n)(x => (x.toDouble, 0.0)))
+    assertEquals(order.take(4), List(0, n - 1, (n - 1) / 2, (n - 1) / 4))
+    assertEquals(order.sorted, (0 until n).toList)
 
   // Test spiral generation
   test("spiral generates correct number of offsets"):

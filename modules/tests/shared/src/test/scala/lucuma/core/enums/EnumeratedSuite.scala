@@ -36,6 +36,7 @@ class EnumeratedSuite extends DisciplineSuite {
   checkEnumLaws[GroupStandingStatus]
   checkEnumLaws[TelescopeConfigGeneratorType]
   checkEnumLaws[FixedGridShape]
+  checkEnumLaws[RandomOffsetShape]
 
   checkEnumLaws[GnirsFieldShape]
   checkEnumLaws[GnirsImagingOffsetPreset]

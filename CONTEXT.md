@@ -45,7 +45,7 @@ _Avoid_: quality, rank, weight
 ### Imaging offset patterns
 
 **Offset Generator**:
-What says where the telescope positions of an imaging observation are: nowhere but the base position, an explicit list, or positions computed from a shape (random, spiral, uniform, fixed grid). It gives positions only; whether they are used on the object or on sky is the Offset Segment's business. When its positions run out it starts again from the first. An observation may hold several.
+What says where the telescope positions of an imaging observation are: nowhere but the base position, an explicit list, or positions computed from a shape (random over a square or a circle, spiral, uniform, fixed grid). It gives positions only; whether they are used on the object or on sky is the Offset Segment's business. When its positions run out it starts again from the first. An observation may hold several.
 _Avoid_: generator (alone: sequence generators and calibration generation use the word too), offsets (alone: the positions, not what produces them), object generator, sky generator (a generator has no purpose of its own).
 
 **Offset Segment**:
